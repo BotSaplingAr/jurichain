@@ -380,16 +380,17 @@ contract JuriChain {
 
     /// @return totalTertimbang akumulasi skor semua juri
     /// @return jumlahReveal jumlah juri yang nilainya terbuka
-    /// @return rataRataX100 rata-rata skor akhir 0..10000 (bagi 100 untuk skala 0..100, dua desimal)
+    /// @return rataRataX10000 rata-rata skor akhir berskala 10.000 (950300 = 95,03); 0 bila belum ada reveal
     function lihatSkor(uint256 idLomba, uint256 idKarya)
         external
         view
-        returns (uint256 totalTertimbang, uint8 jumlahReveal, uint256 rataRataX100)
+        returns (uint256 totalTertimbang, uint8 jumlahReveal, uint256 rataRataX10000)
     {
         Karya storage k = daftarKarya[idLomba][idKarya];
         totalTertimbang = k.totalTertimbang;
         jumlahReveal = k.jumlahReveal;
-        rataRataX100 = jumlahReveal == 0 ? 0 : totalTertimbang / jumlahReveal;
+        // Dikali 100 dulu, dibagi paling akhir, agar selisih kecil antarkarya tidak hilang karena pembulatan.
+        rataRataX10000 = jumlahReveal == 0 ? 0 : (totalTertimbang * 100) / jumlahReveal;
     }
 
     function getKriteria(uint256 idLomba) external view returns (string[] memory nama, uint8[] memory bobot) {

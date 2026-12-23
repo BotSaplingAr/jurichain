@@ -39,7 +39,7 @@ export function pesanError(e: unknown): string {
       if (nama && PESAN[nama]) return PESAN[nama](revert.data?.args ?? []);
       if (revert.reason) return `Transaksi ditolak kontrak: ${revert.reason}`;
     }
-    if (e.walk((x) => x instanceof UserRejectedRequestError)) return "Transaksi dibatalkan di dompet.";
+    if (e.walk((x) => x instanceof UserRejectedRequestError)) return "Permintaan dibatalkan di dompet.";
     if (e.walk((x) => x instanceof InsufficientFundsError)) return "Saldo ETH tidak cukup untuk membayar gas.";
     if (/chain|network/i.test(e.shortMessage) && /mismatch|does not match/i.test(e.message))
       return "Jaringan di dompet berbeda. Ganti jaringan dompet ke jaringan yang dipakai aplikasi.";

@@ -9,7 +9,8 @@ import { useLomba, useLombaTerpilih, usePeran, useTx } from "@/lib/hooks";
 import { STATUS, kodeKarya } from "@/lib/status";
 import { PilihLomba } from "@/components/PilihLomba";
 import { KartuTahap } from "@/components/KartuTahap";
-import { Info, Kartu, PesanTx, Tombol, kelasInput } from "@/components/ui";
+import { KepalaHalaman } from "@/components/KepalaHalaman";
+import { Info, Kartu, Label, PesanTx, Tombol, kelasBerkas, kelasInput } from "@/components/ui";
 
 export default function HalamanJuri() {
   const [id] = useLombaTerpilih();
@@ -19,8 +20,9 @@ export default function HalamanJuri() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Juri</h1>
-      <PilihLomba />
+      <KepalaHalaman judul="Juri">
+        <PilihLomba />
+      </KepalaHalaman>
       <KartuTahap id={id} />
       {!p.address ? (
         <Info>Hubungkan dompet juri terlebih dahulu.</Info>
@@ -70,13 +72,13 @@ function DaftarKarya(props: {
 
   return (
     <Kartu judul={`Karya (${jumlah})`}>
-      <p className="mb-3 text-sm text-slate-600">
+      <p className="mb-3 text-sm text-redup">
         Karya ditampilkan dengan kode anonim. Berkas karya dibagikan panitia di luar rantai sesuai kode ini.
       </p>
       {jumlah === 0 ? (
-        <p className="text-sm text-slate-500">Tidak ada karya yang dikumpulkan.</p>
+        <p className="text-sm text-redup">Tidak ada karya yang dikumpulkan.</p>
       ) : (
-        <div className="space-y-3">
+        <div className="divide-y divide-garis border-t border-garis">
           {ids.map((k, i) => {
             const komit = r.data?.[i * 2] as Hex | undefined;
             const reveal = r.data?.[i * 2 + 1] as boolean | undefined;
@@ -126,7 +128,7 @@ function BarisKarya({
   }
 
   return (
-    <div className="rounded-lg border border-slate-200 p-3">
+    <div className="py-4 last:pb-0">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <span className="font-semibold">{kodeKarya(idKarya)}</span>
         <span className="text-xs">
@@ -135,17 +137,17 @@ function BarisKarya({
           ) : sudahKomit ? (
             <span className="rounded bg-amber-100 px-2 py-0.5 text-amber-800">sudah commit</span>
           ) : (
-            <span className="rounded bg-slate-100 px-2 py-0.5 text-slate-600">belum dinilai</span>
+            <span className="rounded bg-slate-100 px-2 py-0.5 text-redup">belum dinilai</span>
           )}
         </span>
       </div>
       {bisaCommit && !sudahKomit && (
         <div className="space-y-2">
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid items-end gap-3 sm:grid-cols-3">
             {kriteria.map((nama, i) => (
               <label key={i} className="text-sm">
-                <span className="text-slate-600">
-                  {nama} <span className="text-slate-400">(bobot {bobot[i]})</span>
+                <span className="mb-1 block font-medium wrap-anywhere">
+                  {nama} <span className="font-normal text-redup">(bobot {bobot[i]})</span>
                 </span>
                 <input
                   type="number"
@@ -166,21 +168,19 @@ function BarisKarya({
             <Tombol disabled={!valid || tx.sedang} onClick={commit}>
               Commit nilai + unduh kunci
             </Tombol>
-            {skor !== null && <span className="text-sm text-slate-600">Skor tertimbang: {skor.toFixed(2)}</span>}
+            {skor !== null && <span className="text-sm text-redup">Skor tertimbang: {skor.toFixed(2)}</span>}
           </div>
         </div>
       )}
       {kunci && (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-slate-600">Berkas kunci reveal sudah diunduh.</span>
+          <span className="text-redup">Berkas kunci reveal sudah diunduh.</span>
           <Tombol varian="kedua" onClick={() => unduhKunciReveal(kunci)}>
             Unduh ulang kunci
           </Tombol>
         </div>
       )}
-      <div className="mt-2">
-        <PesanTx tx={tx} />
-      </div>
+      <PesanTx tx={tx} className="mt-2" />
     </div>
   );
 }
@@ -224,12 +224,14 @@ function UnggahKunci({ id, juri }: { id: bigint; juri: Address }) {
 
   return (
     <Kartu judul="Reveal nilai">
-      <p className="mb-3 text-sm text-slate-600">
+      <p className="mb-3 text-sm text-redup">
         Unggah berkas <code>kunci-reveal_*.json</code> yang Anda unduh saat commit (boleh beberapa sekaligus). Kunci dicek dulu di browser
         sebelum dikirim.
       </p>
-      <input type="file" accept="application/json,.json" multiple className="block w-full text-sm" onChange={(e) => baca(e.target.files)} />
-      <div className="mt-3 space-y-2">
+      <Label teks="Berkas kunci reveal">
+        <input type="file" accept="application/json,.json" multiple className={kelasBerkas} onChange={(e) => baca(e.target.files)} />
+      </Label>
+      <div className="mt-3 divide-y divide-garis">
         {item.map((it, i) => (
           <BarisReveal key={`${it.namaBerkas}-${i}`} id={id} item={it} />
         ))}
@@ -242,11 +244,11 @@ function BarisReveal({ id, item }: { id: bigint; item: ItemKunci }) {
   const tx = useTx();
   const k = item.kunci;
   return (
-    <div className="rounded-lg border border-slate-200 p-3 text-sm">
+    <div className="py-3 text-sm last:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span>
-          <b>{k ? kodeKarya(BigInt(k.idKarya)) : "?"}</b> <span className="text-slate-500">({item.namaBerkas})</span>
-          {k && <span className="ml-2 font-mono text-xs text-slate-600">nilai: [{k.nilai.join(", ")}]</span>}
+          <b>{k ? kodeKarya(BigInt(k.idKarya)) : "?"}</b> <span className="text-redup">({item.namaBerkas})</span>
+          {k && <span className="ml-2 font-mono text-xs text-redup">nilai: {k.nilai.join(", ")}</span>}
         </span>
         {k && !item.masalah && (
           <Tombol
@@ -262,9 +264,7 @@ function BarisReveal({ id, item }: { id: bigint; item: ItemKunci }) {
           <Info jenis="galat">{item.masalah}</Info>
         </div>
       )}
-      <div className="mt-2">
-        <PesanTx tx={tx} />
-      </div>
+      <PesanTx tx={tx} className="mt-2" />
     </div>
   );
 }

@@ -895,7 +895,7 @@ export const jurichainAbi = [
       },
       {
         "internalType": "uint256",
-        "name": "rataRataX100",
+        "name": "rataRataX10000",
         "type": "uint256"
       }
     ],

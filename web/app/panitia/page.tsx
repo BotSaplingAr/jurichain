@@ -6,19 +6,21 @@ import { isAddress, parseEventLogs, type Address, type Hex } from "viem";
 import { CHAIN } from "@/lib/config";
 import { hitungHashPanduan } from "@/lib/commitReveal";
 import { jurichainAbi } from "@/lib/jurichainAbi";
-import { useLomba, useLombaTerpilih, usePeran, useTx } from "@/lib/hooks";
+import { useLomba, useLombaTerpilih, usePeran, useSekarang, useTx } from "@/lib/hooks";
 import { STATUS } from "@/lib/status";
 import { PilihLomba } from "@/components/PilihLomba";
 import { KartuTahap } from "@/components/KartuTahap";
-import { Info, Kartu, Label, PesanTx, TautanAlamat, Tombol, kelasInput } from "@/components/ui";
+import { KepalaHalaman } from "@/components/KepalaHalaman";
+import { Info, Kartu, Label, PesanTx, TautanAlamat, Tombol, kelasBerkas, kelasInput, kelasInputDasar } from "@/components/ui";
 
 export default function HalamanPanitia() {
   const [id] = useLombaTerpilih();
-  const p = usePeran(id);
+  // Tanpa id: peran global tidak ikut dimuat ulang saat lomba terpilih berganti, sehingga form dan pesannya tetap ada.
+  const p = usePeran();
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Panitia</h1>
+      <KepalaHalaman judul="Panitia" />
       {!p.address && <Info>Hubungkan dompet panitia terlebih dahulu.</Info>}
       {p.address && !p.memuat && !p.isPanitiaGlobal && !p.isAdmin && (
         <Info jenis="peringatan">Akun ini belum punya peran Panitia. Minta admin kontrak (akun deployer) memberikannya.</Info>
@@ -36,9 +38,9 @@ function AturPanitia() {
   const tx = useTx();
   const valid = isAddress(akun);
   return (
-    <Kartu judul="Admin: beri / cabut peran Panitia">
+    <Kartu judul="Beri atau cabut peran Panitia">
       <div className="flex flex-wrap items-end gap-2">
-        <div className="min-w-72 flex-1">
+        <div className="min-w-0 basis-72 grow">
           <Label teks="Alamat akun">
             <input className={kelasInput} value={akun} onChange={(e) => setAkun(e.target.value.trim())} placeholder="0x..." />
           </Label>
@@ -50,9 +52,7 @@ function AturPanitia() {
           Cabut
         </Tombol>
       </div>
-      <div className="mt-3">
-        <PesanTx tx={tx} />
-      </div>
+      <PesanTx tx={tx} className="mt-3" />
     </Kartu>
   );
 }
@@ -118,7 +118,7 @@ function BuatLomba() {
           >
             <input
               type="file"
-              className="block w-full text-sm"
+              className={kelasBerkas}
               onChange={async (e) => {
                 const f = e.target.files?.[0];
                 setPanduan(f ? { nama: f.name, hash: await hitungHashPanduan(f) } : null);
@@ -129,29 +129,30 @@ function BuatLomba() {
 
         <div>
           <div className="mb-1 flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-700">Kriteria & bobot</span>
-            <span className={`text-sm font-semibold ${totalBobot === 100 ? "text-green-700" : "text-rose-600"}`}>Total: {totalBobot} / 100</span>
+            <span className="text-sm font-medium text-teks">Kriteria dan bobot</span>
+            <span className={`text-sm font-semibold ${totalBobot === 100 ? "text-green-700" : "text-rose-700"}`}>Total: {totalBobot} / 100</span>
           </div>
           <div className="space-y-2">
             {kriteria.map((k, i) => (
               <div key={i} className="flex gap-2">
-                <input className={kelasInput} value={k.nama} onChange={(e) => ubahKriteria(i, { nama: e.target.value })} placeholder="Nama kriteria" />
+                <input className={`${kelasInputDasar} min-w-0 flex-1`} aria-label={`Nama kriteria ${i + 1}`} value={k.nama} onChange={(e) => ubahKriteria(i, { nama: e.target.value })} placeholder="Nama kriteria" />
                 <input
                   type="number"
                   min={0}
                   max={100}
-                  className={`${kelasInput} w-24`}
+                  aria-label={`Bobot kriteria ${i + 1}`}
+                  className={`${kelasInputDasar} w-20 text-right`}
                   value={Number.isNaN(k.bobot) ? "" : k.bobot}
                   onChange={(e) => ubahKriteria(i, { bobot: e.target.valueAsNumber })}
                 />
-                <Tombol type="button" varian="kedua" onClick={() => setKriteria((s) => s.filter((_, j) => j !== i))} disabled={kriteria.length <= 1}>
-                  ✕
+                <Tombol type="button" varian="kedua" onClick={() => setKriteria((s) => s.filter((_, j) => j !== i))} disabled={kriteria.length <= 1} aria-label={`Hapus kriteria ${i + 1}`}>
+                  Hapus
                 </Tombol>
               </div>
             ))}
           </div>
           <Tombol type="button" varian="kedua" className="mt-2" onClick={() => setKriteria((s) => [...s, { nama: "", bobot: 0 }])}>
-            + Tambah kriteria
+            Tambah kriteria
           </Tombol>
         </div>
 
@@ -186,11 +187,14 @@ function BuatLomba() {
         </div>
 
         {masalah.length > 0 && (
-          <ul className="list-inside list-disc text-sm text-rose-600">
+          <div className="text-sm text-redup">
+            <p className="font-medium">Sebelum lomba bisa dibuat:</p>
+            <ul className="list-inside list-disc">
             {masalah.map((m) => (
               <li key={m}>{m}</li>
             ))}
           </ul>
+          </div>
         )}
         <Tombol type="submit" disabled={masalah.length > 0 || tx.sedang}>
           Buat Lomba
@@ -205,16 +209,23 @@ function BuatLomba() {
 function KelolaLomba({ id }: { id?: bigint }) {
   const { lomba, juri } = useLomba(id);
   const p = usePeran(id);
+  const sekarang = useSekarang();
   const status = lomba ? STATUS[lomba.status] : undefined;
+  const lewatDaftar = !!lomba && sekarang !== null && sekarang > Number(lomba.batasDaftar);
 
   return (
     <>
       <Kartu judul="Kelola lomba" aksi={<PilihLomba />}>
         {!lomba ? (
-          <p className="text-sm text-slate-500">Pilih lomba.</p>
+          <p className="text-sm text-redup">Pilih lomba.</p>
         ) : !p.isPanitiaLomba ? (
           <Info jenis="peringatan">
             Lomba ini dibuat oleh panitia lain (<TautanAlamat alamat={lomba.panitia} />). Hanya pembuatnya yang bisa mengelola.
+          </Info>
+        ) : status === "DIBUAT" && lewatDaftar ? (
+          <Info jenis="peringatan">
+            Batas pendaftaran lewat sebelum pendaftaran dibuka, jadi lomba ini tidak bisa dilanjutkan. Buat lomba baru dengan tenggat yang lebih
+            panjang.
           </Info>
         ) : (
           <div className="space-y-6">
@@ -224,7 +235,7 @@ function KelolaLomba({ id }: { id?: bigint }) {
               </Info>
             )}
             <TetapkanJuri id={lomba.id} juri={juri} kuorum={lomba.kuorum} bisa={status === "DIBUAT" && juri.length === 0} />
-            <DaftarkanPeserta id={lomba.id} bisa={status === "DIBUAT" || status === "PENDAFTARAN"} />
+            <DaftarkanPeserta id={lomba.id} bisa={!lewatDaftar && (status === "DIBUAT" || status === "PENDAFTARAN")} />
             {status === "DIBUAT" && <BukaPendaftaran id={lomba.id} siap={juri.length >= 3} />}
           </div>
         )}
@@ -258,23 +269,24 @@ function TetapkanJuri({ id, juri, kuorum, bisa }: { id: bigint; juri: readonly A
               key={i}
               className={kelasInput}
               value={a}
+              aria-label={`Alamat juri ${i + 1}`}
               placeholder={`Alamat juri ${i + 1} (0x...)`}
               onChange={(e) => setDaftar((s) => s.map((x, j) => (j === i ? e.target.value : x)))}
             />
           ))}
           <div className="flex flex-wrap gap-2">
             <Tombol varian="kedua" onClick={() => setDaftar((s) => [...s, ""])}>
-              + Juri
+              Tambah juri
             </Tombol>
             <Tombol disabled={!valid || tx.sedang} onClick={() => tx.kirim("tetapkanJuri", [id, bersih], "Juri berhasil ditetapkan.")}>
               Tetapkan Juri
             </Tombol>
           </div>
-          {bersih.length > 0 && bersih.length < kuorum && <p className="text-sm text-rose-600">Jumlah juri harus ≥ kuorum ({kuorum}).</p>}
+          {bersih.length > 0 && bersih.length < kuorum && <p className="text-sm text-rose-700">Jumlah juri harus ≥ kuorum ({kuorum}).</p>}
           <PesanTx tx={tx} />
         </div>
       ) : (
-        <p className="text-sm text-slate-500">Juri tidak ditetapkan.</p>
+        <p className="text-sm text-redup">Juri tidak ditetapkan.</p>
       )}
     </div>
   );
@@ -289,7 +301,7 @@ function DaftarkanPeserta({ id, bisa }: { id: bigint; bisa: boolean }) {
       {bisa ? (
         <>
           <div className="flex flex-wrap gap-2">
-            <input className={`${kelasInput} min-w-72 flex-1`} value={akun} placeholder="Alamat peserta (0x...)" onChange={(e) => setAkun(e.target.value.trim())} />
+            <input className={`${kelasInputDasar} min-w-0 basis-72 grow`} aria-label="Alamat peserta" value={akun} placeholder="Alamat peserta (0x...)" onChange={(e) => setAkun(e.target.value.trim())} />
             <Tombol
               disabled={!isAddress(akun) || tx.sedang}
               onClick={async () => {
@@ -299,13 +311,11 @@ function DaftarkanPeserta({ id, bisa }: { id: bigint; bisa: boolean }) {
               Daftarkan
             </Tombol>
           </div>
-          <p className="mt-1 text-xs text-slate-500">Bisa sampai batas pendaftaran. Peserta tidak boleh juri atau panitia lomba ini.</p>
-          <div className="mt-2">
-            <PesanTx tx={tx} />
-          </div>
+          <p className="mt-1 text-xs text-redup">Bisa sampai batas pendaftaran. Peserta tidak boleh juri atau panitia lomba ini.</p>
+          <PesanTx tx={tx} className="mt-2" />
         </>
       ) : (
-        <p className="text-sm text-slate-500">Pendaftaran peserta sudah ditutup.</p>
+        <p className="text-sm text-redup">Pendaftaran peserta sudah ditutup.</p>
       )}
     </div>
   );
@@ -316,14 +326,12 @@ function BukaPendaftaran({ id, siap }: { id: bigint; siap: boolean }) {
   return (
     <div>
       <h3 className="mb-2 font-semibold">3. Buka pendaftaran</h3>
-      <p className="mb-2 text-sm text-slate-600">Setelah dibuka, juri, kriteria, bobot, tenggat, dan kuorum terkunci permanen.</p>
+      <p className="mb-2 text-sm text-redup">Setelah dibuka, juri, kriteria, bobot, tenggat, dan kuorum terkunci permanen.</p>
       <Tombol disabled={!siap || tx.sedang} onClick={() => tx.kirim("bukaPendaftaran", [id], "Pendaftaran dibuka.")}>
         Buka Pendaftaran
       </Tombol>
-      {!siap && <span className="ml-3 text-sm text-slate-500">Tetapkan juri dulu.</span>}
-      <div className="mt-2">
-        <PesanTx tx={tx} />
-      </div>
+      {!siap && <span className="ml-3 text-sm text-redup">Tetapkan juri dulu.</span>}
+      <PesanTx tx={tx} className="mt-2" />
     </div>
   );
 }

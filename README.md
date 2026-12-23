@@ -12,8 +12,9 @@ Prototipe UTS CTJ483 Kelompok 3.
 ```
 .
 ├── contracts/JuriChain.sol      Smart contract
-├── test/JuriChain.test.ts       24 test (Hardhat + chai)
+├── test/JuriChain.test.ts       26 test (Hardhat + chai)
 ├── scripts/deploy.ts            Deploy (lokal / Base Sepolia), tulis ABI + web/.env.local
+├── scripts/siapkan-akun.ts      Isi saldo gas akun MetaMask + beri peran Panitia
 ├── scripts/simulasi-lokal.ts    Simulasi alur lengkap di node lokal tanpa UI
 ├── hardhat.config.ts
 ├── CATATAN-DESAIN.md            Hal-hal desain yang perlu diingat saat presentasi
@@ -40,7 +41,7 @@ Prototipe UTS CTJ483 Kelompok 3.
 ```bash
 npm install              # dependensi Hardhat (root)
 npm install --prefix web # dependensi frontend
-npm test                 # compile + jalankan 24 test kontrak
+npm test                 # compile + jalankan 26 test
 ```
 
 ---
@@ -66,29 +67,22 @@ Opsional: `npm run simulasi` menjalankan alur lengkap otomatis (~1,5 menit) seba
 
 ### Menyiapkan MetaMask untuk jaringan lokal
 
-1. MetaMask → *Add network* → *Add a network manually*:
-   - Network name: `Hardhat Lokal`
-   - RPC URL: `http://127.0.0.1:8545`
-   - Chain ID: `31337`
-   - Currency symbol: `ETH`
+1. Buat **6 akun** di MetaMask Anda sendiri (*Add account*), lalu beri nama sesuai perannya:
+   Panitia, Juri 1, Juri 2, Juri 3, Peserta A, Peserta B.
+2. Salin alamat keenamnya, lalu jalankan (urutannya penting, akun **pertama** menjadi Panitia):
+   ```bash
+   npm run siapkan -- 0xPanitia 0xJuri1 0xJuri2 0xJuri3 0xPesertaA 0xPesertaB
+   ```
+   Tiap akun mendapat 10 ETH uji di node lokal.
+3. Buka http://localhost:3000, klik **Hubungkan MetaMask**, lalu setujui penambahan jaringan **Hardhat**
+   (RPC `http://127.0.0.1:8545`, chain ID `31337`). Saat menyambungkan, pilih keenam akun sekaligus.
 
-   (Atau klik **Ganti jaringan** di banner kuning aplikasi; MetaMask akan menawarkan menambahkannya.)
-2. Impor 6 akun (*Add account → Import account*) memakai private key **Account #0–#5** yang dicetak
-   `npm run node`:
-
-| Akun Hardhat | Peran demo | Alamat |
-|---|---|---|
-| #0 | Panitia (sekaligus admin/deployer) | `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266` |
-| #1 | Juri 1 | `0x70997970C51812dc3A010C7d01b50e0d17dc79C8` |
-| #2 | Juri 2 | `0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC` |
-| #3 | Juri 3 | `0x90F79bf6EB2c4f870365E785982E1f101E93b906` |
-| #4 | Peserta A | `0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65` |
-| #5 | Peserta B | `0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc` |
-
-> ⚠️ Private key akun Hardhat diketahui publik. **Jangan pernah** mengirim aset sungguhan ke akun ini.
+> ⚠️ **Jangan mengimpor private key bawaan Hardhat ke MetaMask.** Kuncinya diketahui publik, dan saat diuji dengan
+> MetaMask 13.61 akun Hardhat #0 bisa tersambung tetapi semua transaksinya ditolak
+> (*"The requested method and/or account has not been authorized by the user"*).
 
 > 🔁 **Setiap kali `npm run node` di-restart**, semua data hilang. Jalankan lagi `npm run deploy:local`,
-> restart `npm run dev`, lalu di MetaMask buka *Settings → Advanced → Clear activity tab data* untuk tiap akun
+> `npm run siapkan -- ...`, restart `npm run dev`, lalu di MetaMask buka *Settings → Advanced → Clear activity tab data* untuk tiap akun
 > (supaya nonce tidak error).
 
 ---
@@ -97,7 +91,7 @@ Opsional: `npm run simulasi` menjalankan alur lengkap otomatis (~1,5 menit) seba
 
 1. **Buat dompet KHUSUS testnet** di MetaMask (akun baru, jangan dompet utama).
 2. Isi ETH Base Sepolia dari faucet, misalnya https://www.alchemy.com/faucets/base-sepolia atau
-   faucet Coinbase Developer Platform. Ke-6 akun demo juga butuh sedikit ETH untuk gas.
+   faucet Coinbase Developer Platform. Cukup dompet deployer yang diisi; langkah 5 membagikan gas ke akun lain.
 3. Salin `.env.example` menjadi `.env`, lalu isi:
    ```ini
    PRIVATE_KEY=0x...            # private key dompet KHUSUS testnet
@@ -111,12 +105,16 @@ Opsional: `npm run simulasi` menjalankan alur lengkap otomatis (~1,5 menit) seba
    ```
    Skrip mengecek chainId 84532, mencetak alamat + link Basescan, dan mengisi `web/.env.local`
    (`NEXT_PUBLIC_CHAIN=baseSepolia`).
-5. (Opsional) Verifikasi source code di Basescan. Buat API key gratis di https://etherscan.io/myapikey
+5. Bagikan sedikit ETH (0,0001 per akun) dan beri peran Panitia ke akun pertama:
+   ```bash
+   npm run siapkan:base-sepolia -- 0xPanitia 0xJuri1 0xJuri2 0xJuri3 0xPesertaA 0xPesertaB
+   ```
+6. (Opsional) Verifikasi source code di Basescan. Buat API key gratis di https://etherscan.io/myapikey
    (Etherscan API V2 berlaku untuk Base Sepolia):
    ```bash
    npm run verify:base-sepolia -- <ALAMAT_KONTRAK>
    ```
-6. `npm run dev` lalu buka http://localhost:3000 dengan MetaMask di jaringan Base Sepolia.
+7. `npm run dev` lalu buka http://localhost:3000 dengan MetaMask di jaringan Base Sepolia.
 
 Untuk kembali ke mode lokal, jalankan `npm run deploy:local` lagi (otomatis mengganti `web/.env.local`).
 
@@ -129,10 +127,10 @@ Tenggat yang disarankan: **4 / 8 / 12 menit** dari sekarang (bisa diperpendek ji
 
 | Waktu | Akun | Langkah | Yang ditunjukkan |
 |---|---|---|---|
-| 0:00 | Panitia (#0) | `/panitia` → **Buat lomba**: unggah `panduan.pdf`, kriteria Kreativitas 40 / Teknis 30 / Presentasi 30, tenggat 4 / 8 / 12, kuorum **2** | Hanya hash panduan yang disimpan; total bobot wajib 100 |
-| 0:30 | Panitia | **Tetapkan juri** #1, #2, #3 → **Daftarkan peserta** #4 dan #5 → **Buka pendaftaran** | Setelah dibuka, juri/kriteria/tenggat terkunci (tidak ada tombol ubah) |
-| 1:00 | Peserta A (#4) | `/peserta` → pilih berkas karya → **Kumpulkan Karya** → bukti JSON terunduh | Berkas tidak diunggah; hanya salted hash yang dicatat on-chain |
-| 4:00+ | Peserta B (#5) | Coba kumpulkan karya **setelah batas pendaftaran** (sebelum ada yang klik Majukan Tahap) | ❌ *"Tenggat untuk tahap ini sudah lewat."* — **karya terlambat ditolak** |
+| 0:00 | Panitia | `/panitia` → **Buat lomba**: unggah `panduan.pdf`, kriteria Kreativitas 40 / Teknis 30 / Presentasi 30, tenggat 4 / 8 / 12, kuorum **2** | Hanya hash panduan yang disimpan; total bobot wajib 100 |
+| 0:30 | Panitia | **Tetapkan juri** 1, 2, 3 → **Daftarkan peserta** A dan B → **Buka pendaftaran** | Setelah dibuka, juri/kriteria/tenggat terkunci (tidak ada tombol ubah) |
+| 1:00 | Peserta A | `/peserta` → pilih berkas karya → **Kumpulkan Karya** → bukti JSON terunduh | Berkas tidak diunggah; hanya salted hash yang dicatat on-chain |
+| 4:00+ | Peserta B | Coba kumpulkan karya **setelah batas pendaftaran** (sebelum ada yang klik Majukan Tahap) | ❌ *"Tenggat untuk tahap ini sudah lewat."* — **karya terlambat ditolak** |
 | 4:00+ | Siapa saja | Klik **Majukan Tahap** | Tidak perlu panitia; siapa pun bisa memajukan setelah tenggat |
 | 4–8 | Juri 1, 2, 3 | `/juri` → isi nilai untuk K-001 → **Commit nilai + unduh kunci** | Nilai on-chain hanya berupa hash; kunci reveal disimpan juri |
 | 8:00+ | Siapa saja | **Majukan Tahap** → reveal | |
@@ -147,7 +145,7 @@ Hasil akhirnya **SENGKETA** karena kuorum tidak terpenuhi.
 **Tips demo**
 - Ganti akun di MetaMask; halaman otomatis memperbarui peran (lihat kartu *Peran akun Anda* di beranda).
 - Lomba terpilih tersimpan dan sama di semua halaman.
-- Agar peringkat lebih menarik, tambahkan akun ke-7 (#6) sebagai peserta yang mengumpulkan tepat waktu.
+- Agar peringkat lebih menarik, tambahkan akun ke-7 sebagai peserta yang mengumpulkan tepat waktu.
 - Siapkan berkas karya dan panduan kecil (PDF/PNG) sebelum demo.
 
 ---
@@ -159,6 +157,8 @@ Hasil akhirnya **SENGKETA** karena kuorum tidak terpenuhi.
 | `npm test` | Jalankan semua test kontrak |
 | `npm run node` | Blockchain lokal (port 8545) |
 | `npm run deploy:local` | Deploy ke node lokal + isi `web/.env.local` |
+| `npm run siapkan -- <alamat...>` | Isi saldo uji akun MetaMask (lokal), akun pertama jadi Panitia |
+| `npm run siapkan:base-sepolia -- <alamat...>` | Sama, untuk Base Sepolia |
 | `npm run simulasi` | Simulasi alur lengkap di node lokal |
 | `npm run deploy:base-sepolia` | Deploy ke Base Sepolia |
 | `npm run verify:base-sepolia -- <alamat>` | Verifikasi di Basescan |
@@ -172,6 +172,7 @@ Hasil akhirnya **SENGKETA** karena kuorum tidak terpenuhi.
 | Banner merah "Alamat kontrak belum diatur" | Jalankan `npm run deploy:local` / `deploy:base-sepolia`, lalu restart `npm run dev` |
 | Banner kuning "jaringan lain" | Klik **Ganti jaringan** |
 | MetaMask error *nonce too high* / tx macet (lokal) | *Settings → Advanced → Clear activity tab data* |
+| *"The requested method and/or account has not been authorized by the user"* | Akun yang dipakai adalah akun uji bawaan Hardhat. Pakai akun MetaMask sendiri, lalu `npm run siapkan` |
 | Tombol Majukan Tahap tidak aktif | Tenggat belum lewat; tunggu hitung mundur selesai |
 | "Isi kunci tidak cocok dengan commit on-chain" | Berkas kunci lama dari commit yang gagal, berkas sudah diubah, atau milik akun lain |
 | `node`/`npm` tidak dikenali | Tutup **semua** jendela VS Code lalu buka lagi (atau restart Windows) setelah instalasi Node.js |
@@ -183,4 +184,5 @@ Hasil akhirnya **SENGKETA** karena kuorum tidak terpenuhi.
 - Salt nilai juri dibuat di browser (`crypto.getRandomValues`), jadi hash commit tidak bisa ditebak.
 - Encoding hash commit: `keccak256(abi.encode(uint256 idLomba, uint256 idKarya, uint8[] nilai, bytes32 salt, address juri))`.
   Kesamaan hash antara frontend dan kontrak dibuktikan di test #6.
+- Hash karya: `keccak256(isi berkas + salt)` (laporan 4.3). Skor `lihatSkor()` berskala 10.000: `950300` = 95,03 (laporan 5.3).
 - Lihat [CATATAN-DESAIN.md](CATATAN-DESAIN.md) untuk keputusan desain yang perlu dijelaskan saat presentasi.

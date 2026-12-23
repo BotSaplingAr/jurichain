@@ -10,6 +10,8 @@
     "deploy:local": "hardhat run scripts/deploy.ts --network localhost",
     "deploy:base-sepolia": "hardhat run scripts/deploy.ts --network baseSepolia",
     "verify:base-sepolia": "hardhat verify --network baseSepolia",
+    "siapkan": "ts-node scripts/siapkan-akun.ts lokal",
+    "siapkan:base-sepolia": "ts-node scripts/siapkan-akun.ts base-sepolia",
     "simulasi": "hardhat run scripts/simulasi-lokal.ts --network localhost",
     "dev": "npm --prefix web run dev"
   },

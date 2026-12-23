@@ -10,7 +10,8 @@ import { ALAMAT_KONTRAK, kontrak, urlExplorer } from "@/lib/config";
 import { useLomba } from "@/lib/hooks";
 import { STATUS, formatSkor, formatWaktu, kodeKarya } from "@/lib/status";
 import { KartuTahap } from "@/components/KartuTahap";
-import { Info, Kartu, Label, TautanAlamat, kelasInput } from "@/components/ui";
+import { KepalaHalaman } from "@/components/KepalaHalaman";
+import { Info, Kartu, Label, TautanAlamat, kelasBerkas, kelasInput, kelasTautan } from "@/components/ui";
 
 type BarisHasil = {
   idKarya: bigint;
@@ -43,7 +44,7 @@ export default function HasilLomba() {
   });
 
   if (!id) return <Info jenis="galat">ID lomba tidak valid.</Info>;
-  if (memuat) return <p className="text-sm text-slate-500">Memuat...</p>;
+  if (memuat) return <p className="text-sm text-redup">Memuat...</p>;
   if (!lomba) return <Info jenis="galat">Lomba #{id.toString()} tidak ditemukan.</Info>;
 
   const status = STATUS[lomba.status];
@@ -66,12 +67,11 @@ export default function HasilLomba() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Hasil lomba #{lomba.id.toString()}</h1>
-        <Link href="/" className="text-sm text-indigo-700 underline">
-          ← Beranda
+      <KepalaHalaman judul={<>Hasil lomba #{lomba.id.toString()}</>}>
+        <Link href="/" className={`text-sm ${kelasTautan}`}>
+          Kembali ke daftar lomba
         </Link>
-      </div>
+      </KepalaHalaman>
 
       <KartuTahap id={id} tautanHasil={false} />
 
@@ -83,37 +83,37 @@ export default function HasilLomba() {
             tidak sah sebagai pengumuman dan perlu ditindaklanjuti panitia di luar rantai.
           </Info>
         )}
-        {!final && <Info jenis="peringatan">Hasil sementara — penilaian belum selesai. Skor hanya dari nilai yang sudah di-reveal.</Info>}
+        {!final && <Info jenis="peringatan">Hasil sementara, penilaian belum selesai. Skor hanya dari nilai yang sudah di-reveal.</Info>}
         {n === 0 ? (
-          <p className="mt-3 text-sm text-slate-500">Belum ada karya.</p>
+          <p className="mt-3 text-sm text-redup">Belum ada karya.</p>
         ) : (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b text-slate-500">
+              <thead className="border-b border-garis text-redup">
                 <tr>
-                  <th className="py-2 pr-3">Peringkat</th>
-                  <th className="py-2 pr-3">Karya</th>
-                  <th className="py-2 pr-3">Peserta</th>
-                  <th className="py-2 pr-3">Juri reveal</th>
-                  <th className="py-2 pr-3 text-right">Skor (0–100)</th>
+                  <th className="font-medium py-2 pr-3">Peringkat</th>
+                  <th className="font-medium py-2 pr-3">Karya</th>
+                  <th className="font-medium py-2 pr-6 text-right">Skor (0–100)</th>
+                  <th className="font-medium py-2 pr-3">Juri reveal</th>
+                  <th className="font-medium py-2 pr-3">Peserta</th>
                 </tr>
               </thead>
               <tbody>
-                {urut.map((b, i) => (
-                  <tr key={b.idKarya.toString()} className="border-b last:border-0">
-                    <td className="py-2 pr-3 font-semibold">{i + 1}</td>
-                    <td className="py-2 pr-3">{kodeKarya(b.idKarya)}</td>
-                    <td className="py-2 pr-3">{final ? <TautanAlamat alamat={b.peserta} /> : <span className="text-slate-400">disembunyikan</span>}</td>
-                    <td className={`py-2 pr-3 ${b.jumlahReveal < lomba.kuorum ? "text-rose-600" : ""}`}>
+                {urut.map((b) => (
+                  <tr key={b.idKarya.toString()} className="border-b border-garis last:border-0">
+                    <td className="py-2 pr-3 font-semibold">{urut.findIndex((x) => x.rata === b.rata) + 1}</td>
+                    <td className="py-2 pr-3 whitespace-nowrap">{kodeKarya(b.idKarya)}</td>
+                    <td className="py-2 pr-6 text-right text-base font-semibold tabular-nums">{formatSkor(b.rata)}</td>
+                    <td className={`py-2 pr-3 ${b.jumlahReveal < lomba.kuorum ? "text-rose-700" : ""}`}>
                       {b.jumlahReveal} / {juri.length} {b.jumlahReveal < lomba.kuorum && "(di bawah kuorum)"}
                     </td>
-                    <td className="py-2 pr-3 text-right font-mono text-base font-semibold">{formatSkor(b.rata)}</td>
+                    <td className="py-2 pr-3 whitespace-nowrap">{final ? <TautanAlamat alamat={b.peserta} /> : <span className="text-redup">disembunyikan</span>}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            <p className="mt-2 text-xs text-slate-500">
-              Skor = rata-rata Σ(nilai × bobot) dari juri yang reveal, dibagi 100. Dihitung on-chain oleh lihatSkor().
+            <p className="mt-2 text-xs text-redup">
+              Skor = rata-rata Σ(nilai × bobot) dari juri yang reveal, dibagi 100. Dihitung on-chain oleh lihatSkor(). Skor sama berarti peringkat sama.
             </p>
           </div>
         )}
@@ -121,34 +121,34 @@ export default function HasilLomba() {
 
       <Kartu judul="Detail lomba">
         <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-          <dt className="text-slate-500">Kontrak</dt>
+          <dt className="text-redup">Kontrak</dt>
           <dd>
             <TautanAlamat alamat={ALAMAT_KONTRAK} pendek={false} />
             {urlKontrak && (
-              <a className="ml-2 text-indigo-700 underline" href={urlKontrak} target="_blank" rel="noreferrer">
-                Basescan ↗
+              <a className="ml-2 text-utama underline" href={urlKontrak} target="_blank" rel="noreferrer">
+                Basescan
               </a>
             )}
           </dd>
-          <dt className="text-slate-500">Panitia</dt>
+          <dt className="text-redup">Panitia</dt>
           <dd>
             <TautanAlamat alamat={lomba.panitia} pendek={false} />
           </dd>
-          <dt className="text-slate-500">Hash panduan</dt>
+          <dt className="text-redup">Hash panduan</dt>
           <dd className="font-mono text-xs break-all">{lomba.hashPanduan}</dd>
-          <dt className="text-slate-500">Kriteria</dt>
-          <dd>{kriteria.map((k, i) => `${k} (${bobot[i]})`).join(" · ")}</dd>
-          <dt className="text-slate-500">Kuorum</dt>
+          <dt className="text-redup">Kriteria</dt>
+          <dd className="wrap-anywhere">{kriteria.map((k, i) => `${k} ${bobot[i]}%`).join(", ")}</dd>
+          <dt className="text-redup">Kuorum</dt>
           <dd>{lomba.kuorum} juri per karya</dd>
-          <dt className="text-slate-500">Juri</dt>
+          <dt className="text-redup">Juri</dt>
           <dd>
             <ul className="space-y-1">
               {juri.map((j, i) => {
                 const g = gagal.data?.[i] as bigint | undefined;
                 return (
                   <li key={j}>
-                    <TautanAlamat alamat={j} pendek={false} />{" "}
-                    <span className={`text-xs ${g ? "text-rose-600" : "text-slate-500"}`}>— gagal reveal (semua lomba): {g?.toString() ?? "…"}</span>
+                    <TautanAlamat alamat={j} pendek={false} />
+                    <span className={`block text-xs ${g ? "text-rose-700" : "text-redup"}`}>Gagal reveal di semua lomba: {g?.toString() ?? "…"}</span>
                   </li>
                 );
               })}
@@ -198,7 +198,7 @@ function AlatCocok({ baris, hashPanduan }: { baris: BarisHasil[]; hashPanduan: H
           <Label teks="Berkas karya asli">
             <input
               type="file"
-              className="block w-full text-sm"
+              className={kelasBerkas}
               onChange={(e) => {
                 const f = e.target.files?.[0] ?? null;
                 setBerkas(f);
@@ -206,7 +206,7 @@ function AlatCocok({ baris, hashPanduan }: { baris: BarisHasil[]; hashPanduan: H
               }}
             />
           </Label>
-          <Label teks="Salt karya (0x… 32 byte)" catatan="Atau unggah berkas bukti-karya_*.json di bawah untuk mengisi otomatis.">
+          <Label teks="Salt karya (0x… 32 byte)">
             <input
               className={`${kelasInput} font-mono text-xs`}
               value={salt}
@@ -217,16 +217,18 @@ function AlatCocok({ baris, hashPanduan }: { baris: BarisHasil[]; hashPanduan: H
               placeholder="0x..."
             />
           </Label>
-          <input type="file" accept=".json,application/json" className="block w-full text-sm" onChange={(e) => bacaBukti(e.target.files?.[0])} />
+          <Label teks="Isi salt dari berkas bukti" catatan="Berkas bukti-karya_*.json yang diunduh saat mengumpulkan.">
+            <input type="file" accept=".json,application/json" className={kelasBerkas} onChange={(e) => bacaBukti(e.target.files?.[0])} />
+          </Label>
           {salt && !saltValid && <Info jenis="peringatan">Salt harus 0x + 64 karakter heksadesimal.</Info>}
           {hasil &&
             (hasil.cocok ? (
               <Info jenis="sukses">
-                ✅ Cocok dengan <b>{kodeKarya(hasil.cocok.idKarya)}</b>, dikumpulkan {formatWaktu(hasil.cocok.waktuKumpul)}.
+                Cocok dengan <b>{kodeKarya(hasil.cocok.idKarya)}</b>, dikumpulkan {formatWaktu(hasil.cocok.waktuKumpul)}.
               </Info>
             ) : (
               <Info jenis="galat">
-                ❌ Tidak cocok dengan karya mana pun di lomba ini.
+                Tidak cocok dengan karya mana pun di lomba ini.
                 <div className="mt-1 font-mono text-xs break-all">hash: {hasil.hash}</div>
               </Info>
             ))}
@@ -237,7 +239,7 @@ function AlatCocok({ baris, hashPanduan }: { baris: BarisHasil[]; hashPanduan: H
           <Label teks="Berkas panduan">
             <input
               type="file"
-              className="block w-full text-sm"
+              className={kelasBerkas}
               onChange={async (e) => {
                 const f = e.target.files?.[0];
                 if (!f) return setPanduan(null);
@@ -248,10 +250,10 @@ function AlatCocok({ baris, hashPanduan }: { baris: BarisHasil[]; hashPanduan: H
           </Label>
           {panduan &&
             (panduan.cocok ? (
-              <Info jenis="sukses">✅ Panduan sama persis dengan yang dikunci saat lomba dibuat.</Info>
+              <Info jenis="sukses">Panduan sama persis dengan yang dikunci saat lomba dibuat.</Info>
             ) : (
               <Info jenis="galat">
-                ❌ Panduan berbeda dari yang dikunci on-chain.
+                Panduan berbeda dari yang dikunci on-chain.
                 <div className="mt-1 font-mono text-xs break-all">hash: {panduan.hash}</div>
               </Info>
             ))}

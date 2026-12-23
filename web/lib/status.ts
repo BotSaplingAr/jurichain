@@ -27,8 +27,9 @@ export const kodeKarya = (id: bigint | number) => `K-${String(id).padStart(3, "0
 
 export const singkat = (a?: string) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "-");
 
-/** Skor 0..10000 → "80,50" */
-export const formatSkor = (x100: bigint) => (Number(x100) / 100).toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Skor berskala 10.000 dari lihatSkor(): 950300 → "95,03", 783333 → "78,3333" */
+export const formatSkor = (x10000: bigint) =>
+  (Number(x10000) / 10000).toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
 export function formatWaktu(detik: bigint | number) {
   return new Date(Number(detik) * 1000).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "medium" });

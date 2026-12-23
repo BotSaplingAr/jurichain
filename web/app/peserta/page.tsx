@@ -10,7 +10,8 @@ import { unduhJson, useLomba, useLombaTerpilih, usePeran, useSekarang, useTx } f
 import { STATUS, formatWaktu, kodeKarya } from "@/lib/status";
 import { PilihLomba } from "@/components/PilihLomba";
 import { KartuTahap } from "@/components/KartuTahap";
-import { Info, Kartu, Label, PesanTx, Tombol } from "@/components/ui";
+import { KepalaHalaman } from "@/components/KepalaHalaman";
+import { Info, Kartu, Label, PesanTx, Tombol, kelasBerkas } from "@/components/ui";
 
 type Bukti = {
   jenis: "bukti-karya-jurichain";
@@ -44,8 +45,9 @@ export default function HalamanPeserta() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Peserta</h1>
-      <PilihLomba />
+      <KepalaHalaman judul="Peserta">
+        <PilihLomba />
+      </KepalaHalaman>
       <KartuTahap id={id} />
       {!p.address ? (
         <Info>Hubungkan dompet peserta terlebih dahulu.</Info>
@@ -92,7 +94,7 @@ function KumpulkanKarya({ id, batas, peserta }: { id: bigint; batas: number; pes
 
   async function kumpulkan() {
     if (!bukti) return;
-    const r = await tx.kirim("kumpulkanKarya", [id, bukti.hashKarya], "Karya terkumpul! Bukti (salt + hash) sudah diunduh — simpan baik-baik.");
+    const r = await tx.kirim("kumpulkanKarya", [id, bukti.hashKarya], "Karya terkumpul! Bukti (salt + hash) sudah diunduh. Simpan baik-baik.");
     if (r) {
       const ev = parseEventLogs({ abi: jurichainAbi, logs: r.logs, eventName: "KaryaDikumpulkan" })[0];
       const final = { ...bukti, idKarya: ev?.args.idKarya.toString() ?? null, txHash: r.transactionHash };
@@ -104,19 +106,22 @@ function KumpulkanKarya({ id, batas, peserta }: { id: bigint; batas: number; pes
   return (
     <Kartu judul="Kumpulkan karya">
       <div className="space-y-4">
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-redup">
           Berkas karya <b>tidak diunggah ke mana pun</b>. Browser Anda menghitung <i>salted hash</i>{" "}
-          <code>keccak256(salt ‖ isi berkas)</code>, dan hanya hash itu yang dicatat on-chain sebagai bukti waktu & keaslian.
+          <code>keccak256(isi berkas ‖ salt)</code>, dan hanya hash itu yang dicatat on-chain sebagai bukti waktu dan keaslian.
         </p>
         <Label teks="Berkas karya">
-          <input type="file" className="block w-full text-sm" onChange={(e) => pilihBerkas(e.target.files?.[0])} disabled={tx.sedang} />
+          <input type="file" className={kelasBerkas} onChange={(e) => pilihBerkas(e.target.files?.[0])} disabled={tx.sedang} />
         </Label>
         {bukti && (
-          <div className="space-y-1 rounded-lg bg-slate-50 p-3 font-mono text-xs break-all">
-            <div>berkas : {bukti.namaBerkas}</div>
-            <div>salt   : {bukti.saltKarya}</div>
-            <div>hash   : {bukti.hashKarya}</div>
-          </div>
+          <dl className="grid gap-x-4 gap-y-1 border-y border-garis py-3 text-sm sm:grid-cols-[auto_1fr]">
+            <dt className="text-redup">Berkas</dt>
+            <dd className="break-all">{bukti.namaBerkas}</dd>
+            <dt className="text-redup">Salt</dt>
+            <dd className="font-mono text-xs leading-5 break-all">{bukti.saltKarya}</dd>
+            <dt className="text-redup">Hash</dt>
+            <dd className="font-mono text-xs leading-5 break-all">{bukti.hashKarya}</dd>
+          </dl>
         )}
         {lewat && <Info jenis="galat">Batas pendaftaran sudah lewat. Karya akan ditolak kontrak.</Info>}
         <div className="flex flex-wrap gap-2">
@@ -140,16 +145,16 @@ function KaryaSaya({ id, idKarya }: { id: bigint; idKarya: bigint }) {
   const k = useReadContract({ ...kontrak, functionName: "daftarKarya", args: [id, idKarya] });
   const [, , hashKarya, waktuKumpul] = k.data ?? [];
   return (
-    <Kartu judul="Karya Anda sudah terkumpul ✅">
+    <Kartu judul="Karya Anda sudah terkumpul">
       <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
-        <dt className="text-slate-500">Kode karya</dt>
+        <dt className="text-redup">Kode karya</dt>
         <dd className="font-semibold">{kodeKarya(idKarya)}</dd>
-        <dt className="text-slate-500">Hash on-chain</dt>
+        <dt className="text-redup">Hash on-chain</dt>
         <dd className="font-mono text-xs break-all">{hashKarya ?? "..."}</dd>
-        <dt className="text-slate-500">Waktu kumpul</dt>
+        <dt className="text-redup">Waktu kumpul</dt>
         <dd>{waktuKumpul ? formatWaktu(waktuKumpul) : "..."}</dd>
       </dl>
-      <p className="mt-3 text-sm text-slate-600">
+      <p className="mt-3 text-sm text-redup">
         Setiap peserta hanya boleh mengumpulkan sekali. Anda bisa mencocokkan berkas Anda dengan hash ini di halaman hasil.
       </p>
     </Kartu>

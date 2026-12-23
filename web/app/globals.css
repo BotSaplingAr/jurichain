@@ -1,5 +1,24 @@
 @import "tailwindcss";
 
-body {
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+/* Token warna JuriChain. Pakai nama ini di komponen, jangan warna mentah.
+   Warna status (biru, kuning, oranye, hijau, merah) ada di lib/status.ts. */
+@theme {
+  --font-sans: system-ui, sans-serif;
+
+  --color-latar: #f1f5f9;
+  --color-permukaan: #ffffff;
+  --color-garis: #d3dce6;
+  --color-teks: #0f172a;
+  --color-redup: #516073;
+  --color-utama: #0f766e;
+  --color-utama-tua: #115e59;
+  --color-utama-muda: #e3f1ef;
 }
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-utama);
+    outline-offset: 2px;
+  }
+}
+

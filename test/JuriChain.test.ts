@@ -2,7 +2,7 @@ import { expect } from "chai";
 import { ethers } from "hardhat";
 import { loadFixture, time } from "@nomicfoundation/hardhat-network-helpers";
 import type { Hex, Address } from "viem";
-import { buatSalt, hitungHashNilai } from "../web/lib/commitReveal";
+import { buatSalt, hitungHashKarya, hitungHashNilai } from "../web/lib/commitReveal";
 
 // Urutan enum StatusLomba di kontrak
 const S = { DIBUAT: 0n, PENDAFTARAN: 1n, PENILAIAN_COMMIT: 2n, PENILAIAN_REVEAL: 3n, DIUMUMKAN: 4n, SENGKETA: 5n };
@@ -107,18 +107,38 @@ describe("JuriChain", () => {
 
       for (const idKarya of [1, 2]) {
         const total = nilai.reduce((t, nj) => t + skorJuri(nj[idKarya - 1]), 0);
-        const [totalTertimbang, jumlahReveal, rataRataX100] = await jc.lihatSkor(1, idKarya);
+        const [totalTertimbang, jumlahReveal, rataRataX10000] = await jc.lihatSkor(1, idKarya);
         expect(totalTertimbang).to.equal(total);
         expect(jumlahReveal).to.equal(3);
-        expect(rataRataX100).to.equal(Math.floor(total / 3));
+        expect(rataRataX10000).to.equal(Math.floor((total * 100) / 3));
       }
       // Karya 1: (8000+8050+8100)/3 = 8050 -> 80,50
-      expect((await jc.lihatSkor(1, 1))[2]).to.equal(8050n);
+      expect((await jc.lihatSkor(1, 1))[2]).to.equal(805000n);
       // Karya 2: (6450+6250+6050)/3 = 6250 -> 62,50
-      expect((await jc.lihatSkor(1, 2))[2]).to.equal(6250n);
+      expect((await jc.lihatSkor(1, 2))[2]).to.equal(625000n);
 
       // Tidak ada juri yang tercatat gagal reveal
       for (const j of juri) expect(await jc.jmlGagalReveal(j.address)).to.equal(0);
+    });
+
+    it("lihatSkor berskala 10.000: selisih kecil tidak hilang karena pembulatan", async () => {
+      const f = await loadFixture(kuorum2);
+      const { jc, juri, orangLuar, tenggat } = f;
+      await keTahapCommit(f);
+      expect((await jc.lihatSkor(1, 1))[2]).to.equal(0); // belum ada reveal
+
+      // Karya 1 = 80 dari semua juri; karya 2 hanya lebih tinggi 1 poin pada satu kriteria (bobot 40) dari satu juri.
+      const kunci: [any, Kunci][] = [];
+      for (let j = 0; j < 3; j++) {
+        kunci.push([juri[j], await commit(jc, juri[j], 1, [80, 80, 80])]);
+        kunci.push([juri[j], await commit(jc, juri[j], 2, [j === 0 ? 81 : 80, 80, 80])]);
+      }
+      await time.increaseTo(tenggat.commit + 1);
+      await jc.connect(orangLuar).majukanTahap(1);
+      for (const [j, k] of kunci) await reveal(jc, j, k);
+
+      expect((await jc.lihatSkor(1, 1))[2]).to.equal(800000n); // 80,00
+      expect((await jc.lihatSkor(1, 2))[2]).to.equal(801333n); // 24040 / 3 = 80,1333 (skala 100 lama: 80,13)
     });
 
     it("majukanTahap ditolak sebelum tenggat lewat", async () => {
@@ -438,6 +458,12 @@ describe("JuriChain", () => {
         const dariKontrak = await jc.hitungHashNilai(idLomba, idKarya, nilai, salt, alamat);
         expect(dariKontrak).to.equal(dariTs);
       }
+    });
+
+    it("hitungHashKarya = keccak256(isi berkas + salt), sesuai laporan 4.3", async () => {
+      const isi = ethers.toUtf8Bytes("isi berkas karya");
+      const salt = buatSalt();
+      expect(await hitungHashKarya(new File([isi], "karya.txt"), salt)).to.equal(ethers.keccak256(ethers.concat([isi, salt])));
     });
 
     it("kasus tepi: nilai 0 & 100, salt nol, id besar", async () => {

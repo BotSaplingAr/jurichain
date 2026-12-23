@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useLomba, useSekarang, useTx } from "@/lib/hooks";
 import { LABEL_STATUS, STATUS, formatSisa, formatWaktu } from "@/lib/status";
-import { Kartu, Lencana, PesanTx, Tombol } from "./ui";
+import { Kartu, PesanTx, Tombol, kelasTautan } from "./ui";
 
 /** Tenggat yang sedang berjalan untuk tiap status (indeks enum). */
 function tenggatAktif(status: number, l: { batasDaftar: bigint; batasCommit: bigint; batasReveal: bigint }) {
@@ -19,58 +19,64 @@ function tenggatAktif(status: number, l: { batasDaftar: bigint; batasCommit: big
   }
 }
 
-/** Status lomba, tenggat, hitung mundur, dan tombol "Majukan Tahap" (boleh diklik siapa saja). */
+/** Jalur tahap lomba, tenggat, dan tombol "Majukan Tahap" (boleh diklik siapa saja). */
 export function KartuTahap({ id, tautanHasil = true }: { id?: bigint; tautanHasil?: boolean }) {
-  const { lomba } = useLomba(id);
+  const { lomba, memuat } = useLomba(id);
   const sekarang = useSekarang();
   const tx = useTx();
 
   if (!id) return null;
+  if (!lomba && !memuat) return null;
   if (!lomba) return <Kartu>Memuat lomba #{id.toString()}...</Kartu>;
 
+  const status = STATUS[lomba.status];
   const aktif = tenggatAktif(lomba.status, lomba);
   const sisa = aktif && sekarang !== null ? aktif.batas - sekarang : null;
   const bisaMaju = sisa !== null && sisa < 0;
+  const sisaDaftar = sekarang !== null ? Number(lomba.batasDaftar) - sekarang : null;
 
-  const baris = [
-    { label: "Batas pendaftaran", t: lomba.batasDaftar, s: "PENDAFTARAN" },
-    { label: "Batas commit nilai", t: lomba.batasCommit, s: "PENILAIAN_COMMIT" },
-    { label: "Batas reveal nilai", t: lomba.batasReveal, s: "PENILAIAN_REVEAL" },
+  const langkah = [
+    { nama: "Pendaftaran", batas: lomba.batasDaftar },
+    { nama: "Commit nilai", batas: lomba.batasCommit },
+    { nama: "Reveal nilai", batas: lomba.batasReveal },
   ];
+  // Indeks enum 1..3 = tiga tahap bertenggat, 4 = DIUMUMKAN, 5 = SENGKETA.
+  const final = status === "DIUMUMKAN" || status === "SENGKETA";
 
   return (
     <Kartu
       judul={
-        <span className="flex flex-wrap items-center gap-2">
-          #{lomba.id.toString()} {lomba.nama} <Lencana status={lomba.status} />
-        </span>
+        <>
+          {lomba.nama} <span className="font-normal text-redup">#{lomba.id.toString()}</span>
+        </>
       }
       aksi={
         tautanHasil && (
-          <Link href={`/hasil/${lomba.id}`} className="text-sm text-indigo-700 underline">
-            Lihat hasil & detail →
+          <Link href={`/hasil/${lomba.id}`} className={`text-sm ${kelasTautan}`}>
+            Lihat hasil dan detail
           </Link>
         )
       }
     >
-      <ul className="grid gap-2 text-sm sm:grid-cols-3">
-        {baris.map((b) => {
-          const sedang = STATUS[lomba.status] === b.s;
+      <ol className="grid gap-3 text-sm sm:grid-cols-4 sm:gap-1">
+        {langkah.map((l, i) => {
+          const posisi = lomba.status > i + 1 ? "selesai" : lomba.status === i + 1 ? "berjalan" : "nanti";
           return (
-            <li key={b.s} className={`rounded-lg border px-3 py-2 ${sedang ? "border-indigo-300 bg-indigo-50" : "border-slate-200"}`}>
-              <div className="text-slate-500">{b.label}</div>
-              <div className="font-medium text-slate-900">{formatWaktu(b.t)}</div>
-              {sekarang !== null && (
-                <div className={`font-mono text-xs ${Number(b.t) - sekarang <= 0 ? "text-slate-400" : "text-indigo-700"}`}>
-                  {formatSisa(Number(b.t) - sekarang)}
-                </div>
-              )}
-            </li>
+            <Langkah key={l.nama} nama={l.nama} posisi={posisi} keterangan={KETERANGAN[posisi]}>
+              Batas {formatWaktu(l.batas)}
+            </Langkah>
           );
         })}
-      </ul>
+        <Langkah
+          nama="Hasil"
+          posisi={status === "SENGKETA" ? "sengketa" : final ? "berjalan" : "nanti"}
+          keterangan={final ? LABEL_STATUS[status] : KETERANGAN.nanti}
+        >
+          Kuorum {lomba.kuorum} juri per karya
+        </Langkah>
+      </ol>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      <div className="mt-5 flex flex-wrap items-center gap-3">
         {aktif ? (
           <>
             <Tombol
@@ -80,25 +86,49 @@ export function KartuTahap({ id, tautanHasil = true }: { id?: bigint; tautanHasi
             >
               Majukan Tahap
             </Tombol>
-            <span className="text-sm text-slate-600">
+            <span className="text-sm text-redup tabular-nums">
               {bisaMaju
-                ? `Tenggat lewat — siapa pun bisa memajukan ke "${aktif.berikut ? LABEL_STATUS[aktif.berikut] : "Diumumkan / Sengketa"}".`
+                ? `Tenggat sudah lewat. Siapa pun bisa memajukan ke tahap ${aktif.berikut ? LABEL_STATUS[aktif.berikut] : "hasil akhir"}.`
                 : sisa !== null
-                  ? `Bisa dimajukan dalam ${formatSisa(sisa)}.`
+                  ? `Bisa dimajukan siapa saja dalam ${formatSisa(Math.max(sisa, 1))}.`
                   : ""}
             </span>
           </>
         ) : (
-          <span className="text-sm text-slate-600">
-            {STATUS[lomba.status] === "DIBUAT"
-              ? "Menunggu panitia menetapkan juri dan membuka pendaftaran."
-              : "Lomba sudah final. Tidak ada tahap berikutnya."}
-          </span>
+          <p className="text-sm text-redup tabular-nums">
+            {final
+              ? "Lomba sudah final. Tidak ada tahap berikutnya."
+              : sisaDaftar !== null && sisaDaftar <= 0
+                ? "Batas pendaftaran lewat sebelum pendaftaran dibuka, jadi lomba ini tidak bisa dilanjutkan."
+                : `Menunggu panitia menetapkan juri dan membuka pendaftaran${sisaDaftar !== null ? `. Sisa waktu ${formatSisa(sisaDaftar)}` : ""}.`}
+          </p>
         )}
       </div>
-      <div className="mt-3">
-        <PesanTx tx={tx} />
-      </div>
+      <PesanTx tx={tx} className="mt-3" />
     </Kartu>
+  );
+}
+
+type Posisi = "selesai" | "berjalan" | "nanti" | "sengketa";
+
+const KETERANGAN = { selesai: "Selesai", berjalan: "Sedang berjalan", nanti: "Belum dimulai" };
+
+function Langkah({ nama, posisi, keterangan, children }: { nama: string; posisi: Posisi; keterangan: string; children: React.ReactNode }) {
+  const garis = {
+    selesai: "border-utama",
+    berjalan: "border-utama bg-utama-muda",
+    nanti: "border-garis",
+    sengketa: "border-rose-700 bg-rose-50",
+  }[posisi];
+  const teks = { selesai: "text-redup", berjalan: "text-utama-tua", nanti: "text-redup", sengketa: "text-rose-800" }[posisi];
+  return (
+    <li
+      aria-current={posisi === "berjalan" || posisi === "sengketa" ? "step" : undefined}
+      className={`border-l-3 py-1.5 pl-3 sm:border-t-3 sm:border-l-0 sm:px-3 sm:py-2.5 ${garis}`}
+    >
+      <div className="font-semibold">{nama}</div>
+      <div className={`font-medium ${teks}`}>{keterangan}</div>
+      <div className="text-xs text-redup">{children}</div>
+    </li>
   );
 }

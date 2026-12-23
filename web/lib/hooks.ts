@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useConnection, usePublicClient, useReadContract, useReadContracts, useWriteContract } from "wagmi";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { BaseError, ContractFunctionZeroDataError } from "viem";
 import type { Address, Hex, TransactionReceipt, ContractFunctionName } from "viem";
 import { ALAMAT_KONTRAK, ALAMAT_VALID, CHAIN, kontrak } from "./config";
 import { jurichainAbi } from "./jurichainAbi";
@@ -48,7 +49,8 @@ export function useDaftarLomba() {
   });
   return {
     lomba: (list.data ?? []).map((r) => keLomba(r as TupelLomba)),
-    memuat: jumlah.isLoading || list.isLoading,
+    // Bila RPC gagal, tetap "memuat": jangan sampai tampil seolah-olah belum ada lomba.
+    memuat: ALAMAT_VALID && (jumlah.data === undefined || (n > 0 && !list.data)),
     error: jumlah.error ?? list.error,
   };
 }
@@ -65,13 +67,46 @@ export function useLomba(id?: bigint) {
     kriteria: (k.data?.[0] ?? []) as readonly string[],
     bobot: (k.data?.[1] ?? []) as readonly number[],
     juri: (j.data ?? []) as readonly Address[],
-    memuat: l.isLoading,
+    memuat: aktif && l.data === undefined,
   };
+}
+
+const tanpaLangganan = () => () => {};
+
+/**
+ * Koneksi dompet untuk ditampilkan di UI. Selama hydration selalu "belum terhubung", sama dengan HTML dari server.
+ * Tanpa ini, dompet yang tersambung otomatis saat halaman dimuat ulang memicu error hydration.
+ */
+export function useDompet() {
+  const { address, isConnected, chainId } = useConnection();
+  const siap = useSyncExternalStore(tanpaLangganan, () => true, () => false);
+  return siap ? { address, isConnected, chainId } : { address: undefined, isConnected: false, chainId: undefined };
+}
+
+/** Memantau RPC tiap 4 detik: "putus" = node tidak menjawab, "tanpa-kontrak" = node hidup tapi kontrak tidak ada di sana. */
+export function useKondisiRpc() {
+  const publicClient = usePublicClient({ chainId: CHAIN.id });
+  const q = useQuery({
+    queryKey: ["kondisi-rpc", CHAIN.id, ALAMAT_KONTRAK],
+    enabled: ALAMAT_VALID && !!publicClient,
+    refetchInterval: 4000,
+    networkMode: "always",
+    queryFn: async (): Promise<"baik" | "putus" | "tanpa-kontrak"> => {
+      try {
+        await publicClient!.readContract({ address: ALAMAT_KONTRAK, abi: jurichainAbi, functionName: "jumlahLomba" });
+        return "baik";
+      } catch (e) {
+        const kosong = e instanceof BaseError && e.walk((x) => x instanceof ContractFunctionZeroDataError);
+        return kosong ? "tanpa-kontrak" : "putus";
+      }
+    },
+  });
+  return q.data ?? "baik";
 }
 
 /** Peran akun yang terhubung untuk lomba tertentu. */
 export function usePeran(id?: bigint) {
-  const { address } = useConnection();
+  const { address } = useDompet();
   const akun = address ?? "0x0000000000000000000000000000000000000000";
   const aktif = ALAMAT_VALID && !!address;
   const r = useReadContracts({

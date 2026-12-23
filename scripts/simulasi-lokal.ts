@@ -43,7 +43,7 @@ async function main() {
 
   console.log(`Kontrak: ${info.address}\n`);
   const now = Math.max(Math.floor(Date.now() / 1000), await waktuRantai());
-  const t = [now + DETIK.daftar, now + DETIK.commit, now + DETIK.reveal];
+  const t: [number, number, number] = [now + DETIK.daftar, now + DETIK.commit, now + DETIK.reveal];
   const hashPanduan = ethers.keccak256(ethers.toUtf8Bytes("panduan-simulasi"));
   const rc = await (await jc.connect(panitia).buatLomba("Simulasi Lokal", hashPanduan, ["Kreativitas", "Teknis", "Presentasi"], [40, 30, 30], t, 2)).wait();
   const id = (jc.interface.parseLog(rc!.logs[0])!.args.idLomba as bigint);
@@ -99,7 +99,7 @@ async function main() {
 
   for (const k of [1n, 2n]) {
     const [, n, r] = await jc.lihatSkor(id, k);
-    console.log(`   K-00${k}: skor ${(Number(r) / 100).toFixed(2)} dari ${n} juri`);
+    console.log(`   K-00${k}: skor ${(Number(r) / 10000).toFixed(2)} dari ${n} juri`);
   }
   console.log(`   jmlGagalReveal juri #3 = ${await jc.jmlGagalReveal(j3.address)}`);
   console.log(`\nBuka http://localhost:3000/hasil/${id} untuk melihat hasilnya di UI.`);

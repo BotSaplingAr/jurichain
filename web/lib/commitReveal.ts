@@ -55,15 +55,15 @@ export async function bacaKunciReveal(file: File): Promise<KunciReveal> {
 
 /**
  * Salted hash berkas karya (dipakai di kumpulkanKarya).
- * hash = keccak256(saltKarya || isi berkas). Simpan saltKarya agar nanti
+ * hash = keccak256(isi berkas || saltKarya). Simpan saltKarya agar nanti
  * siapa pun bisa mencocokkan berkas pemenang dengan hash on-chain.
  */
 export async function hitungHashKarya(file: File, saltKarya: Hex): Promise<Hex> {
   const isi = new Uint8Array(await file.arrayBuffer());
   const salt = hexKeBytes(saltKarya);
   const gabung = new Uint8Array(salt.length + isi.length);
-  gabung.set(salt, 0);
-  gabung.set(isi, salt.length);
+  gabung.set(isi, 0);
+  gabung.set(salt, isi.length);
   return keccak256(gabung);
 }
 
