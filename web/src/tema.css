@@ -1,0 +1,153 @@
+/* ============================================================
+   Tema JuriChain: setiap peran punya warna sendiri, mengikuti maskotnya.
+   tamu        : merah segel + biru tinta (merek JuriChain)
+   juri        : nila malam, seperti Uli si burung hantu
+   peserta     : jingga fajar, seperti Pipit
+   penyelenggara: hijau hutan, seperti Kak Rangkong
+   Mode gelap dan terang mengatur ulang semua token warna.
+   ============================================================ */
+
+:root {
+  --aksen: #b3262e; --aksen-2: #e0505a; --aksen-gelap: #8f1d24; --aksen-teks: #9e1f27;
+  --latar-a: #f5c3ca; --latar-b: #c4d6f7; --latar-c: #f7dfae;
+  --dasar-terang: #f3ebee;
+  --panel: #14213d;
+  --hover: color-mix(in srgb, var(--aksen) 6%, transparent);
+  --bayang: rgba(20, 33, 61, .16);
+}
+html[data-peran="juri"] {
+  --aksen: #5b47d6; --aksen-2: #8a7bff; --aksen-gelap: #3d2ea8; --aksen-teks: #4a37c4;
+  --latar-a: #cfc4ff; --latar-b: #bcd3ff; --latar-c: #e3cdff; --dasar-terang: #eceafb; --panel: #1d1b4a;
+}
+html[data-peran="peserta"] {
+  --aksen: #d9621c; --aksen-2: #ff9a3d; --aksen-gelap: #a8460e; --aksen-teks: #b14f12;
+  --latar-a: #ffc597; --latar-b: #ffdf85; --latar-c: #ffc3b8; --dasar-terang: #fbefe5; --panel: #3a1f10;
+}
+html[data-peran="penyelenggara"] {
+  --aksen: #0c8a72; --aksen-2: #2fc4a2; --aksen-gelap: #08624f; --aksen-teks: #0a7360;
+  --latar-a: #a6e5d1; --latar-b: #c0e2bc; --latar-c: #fbd9a0; --dasar-terang: #e8f3ee; --panel: #0c2f29;
+}
+
+/* ---- mode terang: tidak putih, permukaan diwarnai tipis oleh aksen */
+html {
+  --kertas: color-mix(in srgb, var(--aksen) 10%, var(--dasar-terang));
+  --permukaan: color-mix(in srgb, var(--aksen) 6%, #fff9f4);
+  --garis: color-mix(in srgb, var(--aksen) 20%, #d6dbe5);
+  --garis-2: color-mix(in srgb, var(--aksen) 11%, #eceff4);
+  --segel-muda: color-mix(in srgb, var(--aksen) 13%, #fff);
+}
+body {
+  background:
+    radial-gradient(1100px 700px at -8% -10%, var(--latar-a), transparent 65%),
+    radial-gradient(1000px 720px at 108% 0%, var(--latar-b), transparent 62%),
+    radial-gradient(1100px 760px at 50% 118%, var(--latar-c), transparent 64%),
+    var(--kertas);
+  background-attachment: fixed;
+  transition: background-color .3s ease, color .3s ease;
+}
+
+/* ---- mode gelap */
+html[data-tema="gelap"] {
+  color-scheme: dark;
+  --tinta: #eef1f8; --tinta-2: #c7cee0; --redup: #9aa4bc;
+  --kertas: color-mix(in srgb, var(--aksen) 12%, #0b1020);
+  --permukaan: color-mix(in srgb, var(--aksen) 10%, #151b2e);
+  --garis: color-mix(in srgb, var(--aksen) 26%, #2b3450);
+  --garis-2: color-mix(in srgb, var(--aksen) 16%, #1e2540);
+  --panel: color-mix(in srgb, var(--aksen) 18%, #070a14);
+  --segel: #ff6b74; --segel-gelap: #ff8d94; --segel-muda: color-mix(in srgb, var(--aksen) 22%, #151b2e);
+  --emas: #f3c860; --emas-muda: #3a2f12; --hijau: #5fd6a2; --hijau-muda: #11372b;
+  --biru: #92b4ff; --biru-muda: #18284d; --kuning: #f4c56c; --kuning-muda: #3a2c0e;
+  --aksen-teks: var(--aksen-2);
+  --latar-a: color-mix(in srgb, var(--aksen) 34%, transparent);
+  --latar-b: color-mix(in srgb, var(--aksen-2) 18%, transparent);
+  --latar-c: color-mix(in srgb, var(--aksen) 14%, transparent);
+  --hover: rgba(255, 255, 255, .05);
+  --bayang: rgba(0, 0, 0, .5);
+}
+
+/* ---- komponen yang memakai aksen peran */
+.tombol.utama { background: var(--aksen); border-color: var(--aksen); }
+.tombol.utama:hover:not(:disabled) { background: var(--aksen-gelap); border-color: var(--aksen-gelap); }
+.tombol.utama.kilap { background: linear-gradient(135deg, var(--aksen-2), var(--aksen) 45%, var(--aksen-gelap)); border-color: transparent; }
+.tautan, .wajib { color: var(--aksen-teks); }
+input[type="range"] { accent-color: var(--aksen); }
+input:focus, select:focus, textarea:focus { border-color: var(--aksen); box-shadow: 0 0 0 3px color-mix(in srgb, var(--aksen) 22%, transparent); }
+.kepala {
+  background: color-mix(in srgb, var(--permukaan) 78%, transparent);
+  backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom-color: color-mix(in srgb, var(--aksen) 18%, transparent);
+}
+.kepala nav > a.aktif, .kepala nav > a:not(.tombol):hover { border-bottom-color: var(--aksen); }
+.kepala::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: linear-gradient(90deg, transparent, var(--aksen), var(--aksen-2), transparent); opacity: .7; }
+.kaki { background: var(--panel); color: color-mix(in srgb, #fff 72%, var(--aksen)); }
+.portal-nav { background: color-mix(in srgb, var(--permukaan) 85%, transparent); }
+.portal-nav a.aktif { background: color-mix(in srgb, var(--aksen) 14%, transparent) !important; color: var(--aksen-teks) !important; }
+.peran-tag { color: var(--aksen-teks) !important; }
+.panel, .kartu, .baris-lomba, .pasang-langkah { box-shadow: 0 18px 40px -30px var(--bayang); }
+.pasang-langkah { background: var(--permukaan); }
+.pasang-langkah.aktif { border-color: var(--aksen); box-shadow: 0 18px 40px -26px color-mix(in srgb, var(--aksen) 60%, transparent); }
+.hash-etherscan { color: var(--aksen-teks); }
+.hash-etherscan:hover { background: var(--hover); }
+.sisi-juri .gelembung { color: #14213d; }
+.sisi-juri .gelembung::after { background: #fff; }
+
+/* sambutan dasbor per peran */
+.sambut-penyelenggara {
+  background: radial-gradient(110% 130% at 100% 0%, #2fc4a2 0%, #0c8a72 38%, #0a4f44 100%);
+  border: 0; color: #f2fffb;
+}
+.sambut-penyelenggara .sambut-teks p, .sambut-penyelenggara .redup { color: #c9f1e6 !important; }
+
+/* panduan tamu di halaman pasang */
+.banner-pasang, .chip-jaringan { background: color-mix(in srgb, var(--aksen) 13%, var(--permukaan)); color: var(--tinta); border-color: var(--garis); }
+
+/* ---- penyesuaian khusus mode gelap */
+html[data-tema="gelap"] .kenalan-kartu.org { background: radial-gradient(120% 90% at 50% 0%, #1d4a40, #0c2420); border-color: #1e5a4d; color: #e2f5ef; }
+html[data-tema="gelap"] .kal-sel { background: var(--permukaan); }
+html[data-tema="gelap"] .kal-sel:hover, html[data-tema="gelap"] .kal-sel.dipilih { background: color-mix(in srgb, var(--aksen) 14%, var(--permukaan)); }
+html[data-tema="gelap"] .kal-chip.emas, html[data-tema="gelap"] .tgl-blok.emas { color: #f3c860; }
+html[data-tema="gelap"] .peringatan { background: #3a2c0e; color: #f4c56c; }
+html[data-tema="gelap"] .podium li:first-child { border-color: #6d5520; }
+html[data-tema="gelap"] .banner-putus { border-color: transparent; }
+html[data-tema="gelap"] .hasil-verif.ok { border-color: #1f5c44; }
+html[data-tema="gelap"] .hasil-verif.gagal { border-color: #6b2a30; }
+html[data-tema="gelap"] code { background: var(--garis-2); }
+html[data-tema="gelap"] .medali.m2 { background: #6f7a90; }
+html[data-tema="gelap"] .toast { box-shadow: 0 12px 32px -12px rgba(0,0,0,.7); }
+html[data-tema="gelap"] .gerbang .pita-org { background: var(--permukaan); }
+html[data-tema="gelap"] .lembar { background: var(--permukaan); }
+
+/* ---- kontrol bahasa dan tema di kepala situs */
+.pengaturan { display: inline-flex; align-items: center; gap: 8px; }
+.pilih-bahasa { display: inline-flex; padding: 3px; border-radius: 99px; background: color-mix(in srgb, var(--aksen) 10%, var(--permukaan)); border: 1px solid var(--garis); }
+.pilih-bahasa button { font: 700 12px/1 var(--huruf); letter-spacing: .02em; border: 0; background: transparent; color: var(--redup); padding: 6px 9px; border-radius: 99px; cursor: pointer; }
+.pilih-bahasa button[aria-pressed="true"] { background: var(--aksen); color: #fff; box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--aksen) 70%, transparent); }
+.tombol-tema {
+  position: relative; width: 58px; height: 30px; border-radius: 99px; border: 1px solid var(--garis); cursor: pointer; padding: 0;
+  background: linear-gradient(135deg, #ffe7b3, #ffc6a1); overflow: hidden; transition: background .35s ease;
+}
+html[data-tema="gelap"] .tombol-tema { background: linear-gradient(135deg, #1f2552, #3b2f7a); }
+.tombol-tema .kenop {
+  position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  background: #fff7e0; color: #d98a00; box-shadow: 0 2px 8px rgba(0,0,0,.25); transition: transform .35s cubic-bezier(.5,1.6,.5,1), background .35s, color .35s;
+}
+html[data-tema="gelap"] .tombol-tema .kenop { transform: translateX(28px); background: #d9ddff; color: #3b2f7a; }
+.tombol-tema .bintang-kecil { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; opacity: 0; transition: opacity .35s; }
+html[data-tema="gelap"] .tombol-tema .bintang-kecil { opacity: .9; }
+.tombol-tema:focus-visible, .pilih-bahasa button:focus-visible { outline: 2px solid var(--aksen); outline-offset: 2px; }
+
+/* lencana peran di kepala situs */
+.lencana-peran { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px;
+  background: color-mix(in srgb, var(--aksen) 14%, var(--permukaan)); color: var(--aksen-teks); border: 1px solid color-mix(in srgb, var(--aksen) 30%, transparent); }
+.lencana-peran::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--aksen); box-shadow: 0 0 0 3px color-mix(in srgb, var(--aksen) 25%, transparent); }
+
+@media (max-width: 980px) { .lencana-peran { display: none; } }
+@media (prefers-reduced-motion: reduce) { body, .tombol-tema, .tombol-tema .kenop { transition: none; } }
+
+/* area hero dan halaman masuk mengikuti tema */
+.hero { background: transparent !important; }
+.sisi-peserta .chip-demo button { background: rgba(255,255,255,.55); color: #5a3a0a; border-color: rgba(120,70,10,.25); }
+html[data-tema="gelap"] .sisi-peserta .gelembung { background: #fff7e6; color: #3a2a0c; }
+html[data-tema="gelap"] .sisi-peserta .gelembung::after { background: #fff7e6; }
+html[data-tema="gelap"] .form-sisi.terang input { background: rgba(255,255,255,.7); color: #3a2a0c; }

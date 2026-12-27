@@ -1,0 +1,62 @@
+.maskot { display: block; overflow: visible; }
+.maskot .bayang { fill: rgba(20, 33, 61, .16); transform-origin: center; animation: bayang 3.2s ease-in-out infinite; }
+.maskot g { transform-box: fill-box; }
+
+/* Uli: mengambang, berkedip, mengetuk palu */
+.uli-badan { animation: ambang 3.2s ease-in-out infinite; transform-origin: center bottom; }
+.uli-kelopak { transform-origin: center; transform: scaleY(0); animation: kedip 5s infinite; }
+.uli-kelopak rect { transform-box: fill-box; transform-origin: center; }
+.uli-palu { transform-origin: 20% 70%; animation: ketuk 2.6s ease-in-out infinite; }
+.uli-sayap-kiri { transform-box: fill-box; transform-origin: 90% 10%; animation: lambai 3.2s ease-in-out infinite; }
+.uli-segel { transform-origin: center; animation: denyut 2.6s ease-in-out infinite; }
+.uli-mata { animation: lirik 7s ease-in-out infinite; }
+
+/* Pipit: melompat, mengepak sayap */
+.pipit-badan { animation: lompat 1.9s cubic-bezier(.3, 0, .3, 1) infinite; transform-origin: center bottom; }
+.pipit .bayang { animation: bayang-lompat 1.9s cubic-bezier(.3, 0, .3, 1) infinite; }
+.pipit-sayap { transform-origin: 100% 30%; animation: kepak 1.9s ease-in-out infinite; }
+.pipit-sayap-kanan { transform-box: fill-box; transform-origin: 0% 20%; animation: kepak-kanan .95s ease-in-out infinite; }
+.pipit-jambul { transform-box: fill-box; transform-origin: bottom center; animation: goyang 1.9s ease-in-out infinite; }
+.pipit-kelopak { transform-origin: center; transform: scaleY(0); animation: kedip 4.2s 1s infinite; }
+.pipit-kelopak ellipse { transform-box: fill-box; transform-origin: center; }
+
+/* Rangkong: mengangguk, melirik papan */
+.rangkong-badan { animation: ambang 3.6s ease-in-out infinite; transform-origin: center bottom; }
+.rangkong-paruh { transform-origin: 0% 60%; animation: angguk 3.6s ease-in-out infinite; }
+.rangkong-pupil { animation: lirik-kecil 4s ease-in-out infinite; }
+.rangkong-papan { transform-origin: 50% 100%; animation: goyang-papan 3.6s ease-in-out infinite; }
+
+.maskot.diam *, .maskot.diam { animation: none !important; }
+
+@keyframes ambang { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-7px) } }
+@keyframes bayang { 0%, 100% { transform: scaleX(1); opacity: 1 } 50% { transform: scaleX(.86); opacity: .7 } }
+@keyframes kedip { 0%, 92%, 100% { transform: scaleY(0) } 95% { transform: scaleY(1) } }
+@keyframes ketuk { 0%, 55%, 100% { transform: rotate(0) } 65% { transform: rotate(-22deg) } 75% { transform: rotate(8deg) } 82% { transform: rotate(0) } }
+@keyframes lambai { 0%, 100% { transform: rotate(0) } 50% { transform: rotate(-9deg) } }
+@keyframes denyut { 0%, 70%, 100% { transform: scale(1) } 78% { transform: scale(1.18) } }
+@keyframes lirik { 0%, 40%, 100% { transform: translateX(0) } 48%, 60% { transform: translateX(-4px) } 68%, 80% { transform: translateX(4px) } }
+@keyframes lompat { 0%, 100% { transform: translateY(0) scale(1.04, .96) } 15% { transform: translateY(0) scale(1, 1) } 45% { transform: translateY(-22px) scale(.97, 1.04) } 75% { transform: translateY(0) scale(1.06, .94) } }
+@keyframes bayang-lompat { 0%, 15%, 75%, 100% { transform: scaleX(1); opacity: 1 } 45% { transform: scaleX(.6); opacity: .5 } }
+@keyframes kepak { 0%, 100% { transform: rotate(0) } 45% { transform: rotate(-12deg) } }
+@keyframes kepak-kanan { 0%, 100% { transform: rotate(0) } 50% { transform: rotate(-26deg) } }
+@keyframes goyang { 0%, 100% { transform: rotate(0) } 50% { transform: rotate(14deg) } }
+@keyframes angguk { 0%, 100% { transform: rotate(0) } 50% { transform: rotate(5deg) } }
+@keyframes lirik-kecil { 0%, 100% { transform: translate(0, 0) } 40%, 60% { transform: translate(-3px, 3px) } }
+@keyframes goyang-papan { 0%, 100% { transform: rotate(0) } 50% { transform: rotate(-4deg) } }
+
+/* kilau */
+.kilau { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.kilau svg { position: absolute; animation: kelip 3.4s ease-in-out infinite; opacity: 0; filter: drop-shadow(0 0 4px rgba(245, 207, 99, .8)); }
+@keyframes kelip { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0) } 40%, 60% { opacity: 1; transform: scale(1) rotate(45deg) } }
+
+/* gelembung kata */
+.gelembung { position: relative; background: var(--permukaan); color: var(--tinta); border-radius: 16px; padding: 12px 16px; font-weight: 600; font-size: 14.5px; line-height: 1.45; box-shadow: 0 10px 28px -14px rgba(20, 33, 61, .45); border: 1px solid var(--garis); max-width: 300px; animation: muncul .5s ease-out both; }
+.gelembung::after { content: ""; position: absolute; bottom: 16px; width: 16px; height: 16px; background: var(--permukaan); border: 1px solid var(--garis); border-top: 0; border-right: 0; transform: rotate(45deg); }
+.gelembung.kiri::after { left: -9px; }
+.gelembung.kanan::after { right: -9px; transform: rotate(-135deg); }
+@keyframes muncul { from { opacity: 0; transform: translateY(8px) scale(.96) } to { opacity: 1; transform: none } }
+
+@media (prefers-reduced-motion: reduce) {
+  .maskot *, .maskot, .kilau svg, .gelembung { animation: none !important; }
+  .kilau svg { opacity: .8; }
+}

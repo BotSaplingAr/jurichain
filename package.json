@@ -1,31 +1,37 @@
 {
   "name": "jurichain",
   "version": "1.0.0",
-  "description": "JuriChain - penjurian lomba commit-reveal di Base Sepolia",
+  "private": true,
+  "description": "JuriChain - sistem penjurian lomba transparan dengan commit-reveal di blockchain (Kelompok 3 CTJ483)",
   "scripts": {
-    "test": "hardhat test",
+    "chain": "hardhat node",
     "compile": "hardhat compile",
-    "node": "hardhat node",
-    "export-abi": "hardhat run scripts/export-abi.ts",
-    "deploy:local": "hardhat run scripts/deploy.ts --network localhost",
-    "deploy:base-sepolia": "hardhat run scripts/deploy.ts --network baseSepolia",
-    "verify:base-sepolia": "hardhat verify --network baseSepolia",
-    "siapkan": "ts-node scripts/siapkan-akun.ts lokal",
-    "siapkan:base-sepolia": "ts-node scripts/siapkan-akun.ts base-sepolia",
-    "simulasi": "hardhat run scripts/simulasi-lokal.ts --network localhost",
-    "dev": "npm --prefix web run dev"
+    "test": "hardhat test",
+    "deploy": "hardhat run scripts/deploy.js --network localhost",
+    "dev": "vite",
+    "build": "vite build",
+    "start": "concurrently -k -n CHAIN,WEB -c red,blue \"npm:chain\" \"wait-on -t 120000 tcp:127.0.0.1:8545 && npm run deploy && npm run dev\"",
+    "testnet": "vite --mode testnet",
+    "artefak": "hardhat run scripts/ekspor-artefak.js",
+    "base": "vite --mode base"
   },
-  "keywords": [],
-  "author": "",
-  "license": "MIT",
-  "type": "commonjs",
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "viem": "^2.21.55"
+  },
   "devDependencies": {
-    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
-    "@types/node": "^22.20.5",
-    "dotenv": "^18.0.10",
-    "hardhat": "^2.29.2",
-    "ts-node": "^10.9.2",
-    "typescript": "~5.8",
-    "viem": "^2.58.0"
+    "@nomicfoundation/hardhat-ethers": "^3.1.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "chai": "^4.5.0",
+    "concurrently": "^9.2.5",
+    "ethers": "^6.18.0",
+    "hardhat": "^2.30.0",
+    "solc": "^0.8.24",
+    "vite": "^5.4.11",
+    "wait-on": "^8.0.5"
   }
 }

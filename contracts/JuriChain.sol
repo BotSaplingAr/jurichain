@@ -1,396 +1,304 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-/// @title JuriChain - Penjurian lomba transparan dengan skema commit-reveal
-/// @notice Satu kontrak untuk banyak lomba (dipisahkan idLomba). Tokenless, non-upgradeable.
-/// @dev Draf prototipe sesuai Bagian 5 laporan UTS Kelompok 3 (CTJ483).
+/// @title JuriChain - penjurian lomba transparan dengan skema commit-reveal
+/// @notice Kelompok 3 CTJ483 Pengembangan Aplikasi Blockchain, Telkom University Jakarta.
+///         Juri mengirim hash nilai (commit) lebih dulu, lalu membuka nilai aslinya (reveal)
+///         setelah tahap commit ditutup. Juri tidak bisa saling melihat nilai, dan tidak bisa
+///         mengubah nilai setelah melihat nilai juri lain.
 contract JuriChain {
-    // ------------------------------------------------------------------
-    // Tipe data
-    // ------------------------------------------------------------------
-    enum StatusLomba {
-        DIBUAT,
-        PENDAFTARAN,
-        PENILAIAN_COMMIT,
-        PENILAIAN_REVEAL,
-        DIUMUMKAN,
-        SENGKETA
+    enum Status { DIBUAT, PENDAFTARAN, PENILAIAN_COMMIT, PENILAIAN_REVEAL, DIUMUMKAN, SENGKETA }
+
+    uint256 public constant NILAI_MAKS = 10000; // 100,00 dengan 2 angka desimal
+    uint256 public constant MAKS_KRITERIA = 6;
+
+    struct Profil {
+        string nama;
+        string institusi;
+        bool ada;
+    }
+
+    /// @dev Masukan buatLomba dikemas dalam struct supaya tidak "stack too deep".
+    struct LombaInput {
+        string nama;
+        string kategori;
+        string ringkasan;
+        string aturan;
+        string hadiah;
+        uint8 kuorum;
+        uint64 batasPendaftaran;   // jadwal rencana (unix time), hanya informasi
+        uint64 tanggalPengumuman;  // jadwal rencana (unix time), hanya informasi
+        string[] kriteria;
+        uint8[] bobot;             // persen, total harus 100
     }
 
     struct Lomba {
         uint256 id;
         string nama;
-        bytes32 hashPanduan;
-        address panitia;
-        uint64 batasDaftar;
-        uint64 batasCommit;
-        uint64 batasReveal;
+        string kategori;
+        string ringkasan;
+        string aturan;
+        string hadiah;
+        address penyelenggara;
+        Status status;
         uint8 kuorum;
         uint256 jumlahKarya;
-        StatusLomba status;
+        uint64 batasPendaftaran;
+        uint64 tanggalPengumuman;
+        uint256 dibuatPada;
+        bytes32 hashAturan;        // keccak256 aturan, dikunci saat pendaftaran dibuka
     }
 
     struct Karya {
         uint256 id;
         address peserta;
-        bytes32 hashKarya;
-        uint64 waktuKumpul;
-        uint256 totalTertimbang; // jumlah dari sum(nilai[i] * bobot[i]); skala 0..10000 per juri
+        string judul;
+        string deskripsi;
+        string tautan;             // link berkas (Drive / IPFS / GitHub)
+        bytes32 hashBerkas;        // keccak256 isi berkas, bukti keaslian
+        uint256 totalNilai;
         uint8 jumlahReveal;
+        uint256 dikumpulkanPada;
     }
 
-    // ------------------------------------------------------------------
-    // State
-    // ------------------------------------------------------------------
-    address public immutable admin;
     uint256 public jumlahLomba;
-
-    mapping(uint256 => Lomba) public daftarLomba;
+    mapping(address => Profil) private profil;
+    mapping(uint256 => Lomba) private lomba;
     mapping(uint256 => string[]) private namaKriteria;
     mapping(uint256 => uint8[]) private bobotKriteria;
-
-    mapping(address => bool) public isPanitia; // peran global
-    mapping(uint256 => mapping(address => bool)) public isJuri; // per lomba
-    mapping(uint256 => mapping(address => bool)) public isPeserta; // per lomba
     mapping(uint256 => address[]) private daftarJuri;
+    mapping(uint256 => mapping(address => bool)) public isJuri;
+    mapping(uint256 => mapping(uint256 => Karya)) private karya;
+    mapping(uint256 => mapping(address => uint256)) public karyaMilik; // 0 = belum kumpul
 
-    // idLomba => idKarya (mulai 1) => Karya
-    mapping(uint256 => mapping(uint256 => Karya)) public daftarKarya;
-    // idLomba => peserta => idKarya (0 = belum mengumpulkan)
-    mapping(uint256 => mapping(address => uint256)) public karyaMilik;
-
-    // idLomba => idKarya => juri => hash commit / penanda reveal
-    mapping(uint256 => mapping(uint256 => mapping(address => bytes32))) public komitmen;
+    // lombaId => karyaId => juri => data
+    mapping(uint256 => mapping(uint256 => mapping(address => bytes32))) public commitNilai;
     mapping(uint256 => mapping(uint256 => mapping(address => bool))) public sudahReveal;
+    mapping(uint256 => mapping(uint256 => mapping(address => uint256))) public nilaiJuri;
 
-    // reputasi sederhana juri
-    mapping(address => uint256) public jmlGagalReveal;
+    event ProfilDiperbarui(address indexed akun, string nama, string institusi);
+    event LombaDibuat(uint256 indexed idLomba, address indexed penyelenggara, string nama, uint8 kuorum);
+    event AturanDiubah(uint256 indexed idLomba, bytes32 hashAturan);
+    event JuriDitetapkan(uint256 indexed idLomba, address indexed juri);
+    event TahapBerubah(uint256 indexed idLomba, Status dari, Status ke);
+    event KaryaDikumpulkan(uint256 indexed idLomba, uint256 indexed idKarya, address indexed peserta, bytes32 hashBerkas);
+    event NilaiDikomit(uint256 indexed idLomba, uint256 indexed idKarya, address indexed juri, bytes32 hashCommit);
+    event NilaiDiungkap(uint256 indexed idLomba, uint256 indexed idKarya, address indexed juri, uint256 nilai);
+    event SengketaDiajukan(uint256 indexed idLomba, uint256 indexed idKarya, address indexed peserta, string alasan);
+    event SengketaSelesai(uint256 indexed idLomba, string catatan);
 
-    // ------------------------------------------------------------------
-    // Event (dibaca frontend & block explorer)
-    // ------------------------------------------------------------------
-    event PanitiaDiatur(address indexed akun, bool aktif);
-    event LombaDibuat(uint256 indexed idLomba, address indexed panitia, string nama, bytes32 hashPanduan);
-    event JuriDitetapkan(uint256 indexed idLomba, address[] juri);
-    event PesertaDidaftarkan(uint256 indexed idLomba, address indexed peserta);
-    event StatusBerubah(uint256 indexed idLomba, StatusLomba statusBaru);
-    event KaryaDikumpulkan(uint256 indexed idLomba, uint256 indexed idKarya, address indexed peserta, bytes32 hashKarya);
-    event NilaiDikomit(uint256 indexed idLomba, uint256 indexed idKarya, address indexed juri, bytes32 hashNilai);
-    event NilaiDireveal(uint256 indexed idLomba, uint256 indexed idKarya, address indexed juri, uint8[] nilai, uint256 skorTertimbang);
-    event GagalReveal(uint256 indexed idLomba, uint256 indexed idKarya, address indexed juri);
-
-    // ------------------------------------------------------------------
-    // Error
-    // ------------------------------------------------------------------
-    error BukanAdmin();
-    error BukanPanitia();
-    error BukanPanitiaLomba();
+    error BukanPenyelenggara();
     error BukanJuri();
-    error BukanPeserta();
+    error TahapSalah(Status sekarang, Status seharusnya);
     error LombaTidakAda();
-    error StatusSalah(StatusLomba sekarang);
-    error TenggatTidakValid();
-    error BobotTidakValid();
-    error KuorumTidakValid();
-    error JuriKurang();
-    error KonflikPeran(address akun);
-    error SudahDiset();
-    error TenggatLewat();
-    error TenggatBelumLewat();
     error KaryaTidakAda();
-    error SudahMengumpulkan();
-    error SudahKomit();
-    error BelumKomit();
-    error SudahReveal();
-    error HashTidakCocok();
-    error NilaiDiLuarRentang();
-    error JumlahNilaiSalah();
-    error HashKosong();
-
-    // ------------------------------------------------------------------
-    // Modifier
-    // ------------------------------------------------------------------
-    modifier hanyaAdmin() {
-        if (msg.sender != admin) revert BukanAdmin();
-        _;
-    }
 
     modifier lombaAda(uint256 idLomba) {
         if (idLomba == 0 || idLomba > jumlahLomba) revert LombaTidakAda();
         _;
     }
 
-    modifier hanyaPanitiaLomba(uint256 idLomba) {
-        if (daftarLomba[idLomba].panitia != msg.sender) revert BukanPanitiaLomba();
+    modifier hanyaPenyelenggara(uint256 idLomba) {
+        if (msg.sender != lomba[idLomba].penyelenggara) revert BukanPenyelenggara();
         _;
     }
 
-    modifier padaStatus(uint256 idLomba, StatusLomba s) {
-        if (daftarLomba[idLomba].status != s) revert StatusSalah(daftarLomba[idLomba].status);
+    modifier hanyaJuri(uint256 idLomba) {
+        if (!isJuri[idLomba][msg.sender]) revert BukanJuri();
         _;
     }
 
-    constructor() {
-        admin = msg.sender;
-        isPanitia[msg.sender] = true; // memudahkan demo
-        emit PanitiaDiatur(msg.sender, true);
+    modifier padaTahap(uint256 idLomba, Status s) {
+        if (lomba[idLomba].status != s) revert TahapSalah(lomba[idLomba].status, s);
+        _;
     }
 
-    // ------------------------------------------------------------------
-    // Tata kelola: admin hanya memberi / mencabut peran PANITIA
-    // ------------------------------------------------------------------
-    function aturPanitia(address akun, bool aktif) external hanyaAdmin {
-        isPanitia[akun] = aktif;
-        emit PanitiaDiatur(akun, aktif);
+    // ------------------------------------------------------------------ profil
+
+    function aturProfil(string calldata nama, string calldata institusi) external {
+        require(bytes(nama).length > 0, "nama kosong");
+        profil[msg.sender] = Profil(nama, institusi, true);
+        emit ProfilDiperbarui(msg.sender, nama, institusi);
     }
 
-    // ------------------------------------------------------------------
-    // Tahap DIBUAT (hanya panitia lomba)
-    // ------------------------------------------------------------------
-    function buatLomba(
-        string calldata nama,
-        bytes32 hashPanduan,
-        string[] calldata kriteria,
-        uint8[] calldata bobot,
-        uint64[3] calldata tenggat, // [batasDaftar, batasCommit, batasReveal] (unix timestamp)
-        uint8 kuorum
-    ) external returns (uint256 idLomba) {
-        if (!isPanitia[msg.sender]) revert BukanPanitia();
-        if (hashPanduan == bytes32(0)) revert HashKosong();
-        if (!(block.timestamp < tenggat[0] && tenggat[0] < tenggat[1] && tenggat[1] < tenggat[2])) {
-            revert TenggatTidakValid();
+    function getProfil(address akun) external view returns (Profil memory) {
+        return profil[akun];
+    }
+
+    // ------------------------------------------------------------------ penyelenggara
+
+    function buatLomba(LombaInput calldata d) external returns (uint256 id) {
+        require(bytes(d.nama).length > 0, "nama kosong");
+        require(d.kuorum >= 1, "kuorum minimal 1");
+        require(d.kriteria.length > 0 && d.kriteria.length <= MAKS_KRITERIA, "jumlah kriteria 1-6");
+        require(d.kriteria.length == d.bobot.length, "kriteria dan bobot tidak sepadan");
+        uint256 total;
+        for (uint256 i = 0; i < d.bobot.length; i++) {
+            require(d.bobot[i] > 0, "bobot harus > 0");
+            total += d.bobot[i];
         }
-        if (kriteria.length == 0 || kriteria.length != bobot.length) revert BobotTidakValid();
-        if (_totalBobot(bobot) != 100) revert BobotTidakValid();
-        if (kuorum == 0) revert KuorumTidakValid();
+        require(total == 100, "total bobot harus 100");
 
-        idLomba = ++jumlahLomba;
-        Lomba storage l = daftarLomba[idLomba];
-        l.id = idLomba;
-        l.nama = nama;
-        l.hashPanduan = hashPanduan;
-        l.panitia = msg.sender;
-        l.batasDaftar = tenggat[0];
-        l.batasCommit = tenggat[1];
-        l.batasReveal = tenggat[2];
-        l.kuorum = kuorum;
-        l.status = StatusLomba.DIBUAT;
-
-        for (uint256 i = 0; i < kriteria.length; i++) {
-            namaKriteria[idLomba].push(kriteria[i]);
-            bobotKriteria[idLomba].push(bobot[i]);
+        id = ++jumlahLomba;
+        Lomba storage l = lomba[id];
+        l.id = id;
+        l.nama = d.nama;
+        l.kategori = d.kategori;
+        l.ringkasan = d.ringkasan;
+        l.aturan = d.aturan;
+        l.hadiah = d.hadiah;
+        l.penyelenggara = msg.sender;
+        l.status = Status.DIBUAT;
+        l.kuorum = d.kuorum;
+        l.batasPendaftaran = d.batasPendaftaran;
+        l.tanggalPengumuman = d.tanggalPengumuman;
+        l.dibuatPada = block.timestamp;
+        for (uint256 i = 0; i < d.kriteria.length; i++) {
+            namaKriteria[id].push(d.kriteria[i]);
+            bobotKriteria[id].push(d.bobot[i]);
         }
-
-        emit LombaDibuat(idLomba, msg.sender, nama, hashPanduan);
-        emit StatusBerubah(idLomba, StatusLomba.DIBUAT);
+        emit LombaDibuat(id, msg.sender, d.nama, d.kuorum);
     }
 
-    function tetapkanJuri(uint256 idLomba, address[] calldata juri)
+    /// @notice Aturan hanya bisa diubah sebelum pendaftaran dibuka.
+    function ubahAturan(uint256 idLomba, string calldata aturan)
         external
         lombaAda(idLomba)
-        hanyaPanitiaLomba(idLomba)
-        padaStatus(idLomba, StatusLomba.DIBUAT)
+        hanyaPenyelenggara(idLomba)
+        padaTahap(idLomba, Status.DIBUAT)
     {
-        if (daftarJuri[idLomba].length != 0) revert SudahDiset();
-        if (juri.length < 3) revert JuriKurang();
-        if (juri.length < daftarLomba[idLomba].kuorum) revert KuorumTidakValid();
+        lomba[idLomba].aturan = aturan;
+        emit AturanDiubah(idLomba, keccak256(bytes(aturan)));
+    }
 
-        for (uint256 i = 0; i < juri.length; i++) {
-            address j = juri[i];
-            if (j == address(0) || j == msg.sender || isPeserta[idLomba][j] || isJuri[idLomba][j]) {
-                revert KonflikPeran(j);
-            }
-            isJuri[idLomba][j] = true;
-            daftarJuri[idLomba].push(j);
-        }
+    function tetapkanJuri(uint256 idLomba, address juri)
+        external
+        lombaAda(idLomba)
+        hanyaPenyelenggara(idLomba)
+        padaTahap(idLomba, Status.DIBUAT)
+    {
+        require(juri != address(0), "alamat kosong");
+        require(juri != lomba[idLomba].penyelenggara, "penyelenggara tidak boleh jadi juri");
+        require(!isJuri[idLomba][juri], "sudah jadi juri");
+        isJuri[idLomba][juri] = true;
+        daftarJuri[idLomba].push(juri);
         emit JuriDitetapkan(idLomba, juri);
     }
 
-    function daftarkanPeserta(uint256 idLomba, address peserta)
-        external
-        lombaAda(idLomba)
-        hanyaPanitiaLomba(idLomba)
-    {
-        StatusLomba s = daftarLomba[idLomba].status;
-        if (s != StatusLomba.DIBUAT && s != StatusLomba.PENDAFTARAN) revert StatusSalah(s);
-        if (s == StatusLomba.PENDAFTARAN && block.timestamp > daftarLomba[idLomba].batasDaftar) revert TenggatLewat();
-        if (peserta == address(0) || peserta == msg.sender || isJuri[idLomba][peserta]) revert KonflikPeran(peserta);
-
-        isPeserta[idLomba][peserta] = true;
-        emit PesertaDidaftarkan(idLomba, peserta);
-    }
-
-    /// @notice DIBUAT -> PENDAFTARAN. Setelah ini kriteria, bobot, juri, dan tenggat terkunci.
-    function bukaPendaftaran(uint256 idLomba)
-        external
-        lombaAda(idLomba)
-        hanyaPanitiaLomba(idLomba)
-        padaStatus(idLomba, StatusLomba.DIBUAT)
-    {
-        if (daftarJuri[idLomba].length < 3) revert JuriKurang();
-        if (block.timestamp >= daftarLomba[idLomba].batasDaftar) revert TenggatLewat();
-        _ubahStatus(idLomba, StatusLomba.PENDAFTARAN);
-    }
-
-    // ------------------------------------------------------------------
-    // Tahap PENDAFTARAN (peserta)
-    // ------------------------------------------------------------------
-    /// @param hashKarya salted hash berkas karya yang dihitung di browser
-    function kumpulkanKarya(uint256 idLomba, bytes32 hashKarya)
-        external
-        lombaAda(idLomba)
-        padaStatus(idLomba, StatusLomba.PENDAFTARAN)
-        returns (uint256 idKarya)
-    {
-        if (!isPeserta[idLomba][msg.sender]) revert BukanPeserta();
-        if (block.timestamp > daftarLomba[idLomba].batasDaftar) revert TenggatLewat();
-        if (karyaMilik[idLomba][msg.sender] != 0) revert SudahMengumpulkan();
-        if (hashKarya == bytes32(0)) revert HashKosong();
-
-        idKarya = ++daftarLomba[idLomba].jumlahKarya;
-        daftarKarya[idLomba][idKarya] = Karya({
-            id: idKarya,
-            peserta: msg.sender,
-            hashKarya: hashKarya,
-            waktuKumpul: uint64(block.timestamp),
-            totalTertimbang: 0,
-            jumlahReveal: 0
-        });
-        karyaMilik[idLomba][msg.sender] = idKarya;
-
-        emit KaryaDikumpulkan(idLomba, idKarya, msg.sender, hashKarya);
-    }
-
-    // ------------------------------------------------------------------
-    // Tahap PENILAIAN_COMMIT (juri)
-    // ------------------------------------------------------------------
-    /// @param hashNilai keccak256(abi.encode(idLomba, idKarya, nilai[], salt, alamatJuri))
-    function commitNilai(uint256 idLomba, uint256 idKarya, bytes32 hashNilai)
-        external
-        lombaAda(idLomba)
-        padaStatus(idLomba, StatusLomba.PENILAIAN_COMMIT)
-    {
-        if (!isJuri[idLomba][msg.sender]) revert BukanJuri();
-        if (block.timestamp > daftarLomba[idLomba].batasCommit) revert TenggatLewat();
-        if (idKarya == 0 || idKarya > daftarLomba[idLomba].jumlahKarya) revert KaryaTidakAda();
-        if (komitmen[idLomba][idKarya][msg.sender] != bytes32(0)) revert SudahKomit();
-        if (hashNilai == bytes32(0)) revert HashKosong();
-
-        komitmen[idLomba][idKarya][msg.sender] = hashNilai;
-        emit NilaiDikomit(idLomba, idKarya, msg.sender, hashNilai);
-    }
-
-    // ------------------------------------------------------------------
-    // Tahap PENILAIAN_REVEAL (juri) - atomik
-    // ------------------------------------------------------------------
-    function revealNilai(uint256 idLomba, uint256 idKarya, uint8[] calldata nilai, bytes32 salt)
-        external
-        lombaAda(idLomba)
-        padaStatus(idLomba, StatusLomba.PENILAIAN_REVEAL)
-    {
-        if (!isJuri[idLomba][msg.sender]) revert BukanJuri();
-        if (block.timestamp > daftarLomba[idLomba].batasReveal) revert TenggatLewat();
-        bytes32 c = komitmen[idLomba][idKarya][msg.sender];
-        if (c == bytes32(0)) revert BelumKomit();
-        if (sudahReveal[idLomba][idKarya][msg.sender]) revert SudahReveal();
-
-        uint8[] storage bobot = bobotKriteria[idLomba];
-        if (nilai.length != bobot.length) revert JumlahNilaiSalah();
-
-        // 1) verifikasi hash
-        if (hitungHashNilai(idLomba, idKarya, nilai, salt, msg.sender) != c) revert HashTidakCocok();
-
-        // 2) cek rentang 0-100 sekaligus hitung skor tertimbang
-        uint256 skor;
-        for (uint256 i = 0; i < nilai.length; i++) {
-            if (nilai[i] > 100) revert NilaiDiLuarRentang();
-            skor += uint256(nilai[i]) * bobot[i];
-        }
-
-        // 3) ubah state - semua dalam satu transaksi
-        sudahReveal[idLomba][idKarya][msg.sender] = true;
-        Karya storage k = daftarKarya[idLomba][idKarya];
-        k.totalTertimbang += skor;
-        k.jumlahReveal += 1;
-
-        emit NilaiDireveal(idLomba, idKarya, msg.sender, nilai, skor);
-    }
-
-    // ------------------------------------------------------------------
-    // Perpindahan tahap berbasis tenggat - boleh dipanggil siapa saja
-    // ------------------------------------------------------------------
-    function majukanTahap(uint256 idLomba) external lombaAda(idLomba) {
-        Lomba storage l = daftarLomba[idLomba];
-
-        if (l.status == StatusLomba.PENDAFTARAN) {
-            if (block.timestamp <= l.batasDaftar) revert TenggatBelumLewat();
-            _ubahStatus(idLomba, StatusLomba.PENILAIAN_COMMIT);
-        } else if (l.status == StatusLomba.PENILAIAN_COMMIT) {
-            if (block.timestamp <= l.batasCommit) revert TenggatBelumLewat();
-            _ubahStatus(idLomba, StatusLomba.PENILAIAN_REVEAL);
-        } else if (l.status == StatusLomba.PENILAIAN_REVEAL) {
-            if (block.timestamp <= l.batasReveal) revert TenggatBelumLewat();
-            _tetapkanHasil(idLomba);
+    /// @notice Memajukan lomba ke tahap berikutnya sesuai urutan state machine.
+    function majukanTahap(uint256 idLomba) external lombaAda(idLomba) hanyaPenyelenggara(idLomba) {
+        Lomba storage l = lomba[idLomba];
+        Status dari = l.status;
+        if (dari == Status.DIBUAT) {
+            require(daftarJuri[idLomba].length >= l.kuorum, "juri kurang dari kuorum");
+            l.status = Status.PENDAFTARAN;
+            l.hashAturan = keccak256(bytes(l.aturan)); // aturan dikunci
+        } else if (dari == Status.PENDAFTARAN) {
+            require(l.jumlahKarya > 0, "belum ada karya");
+            l.status = Status.PENILAIAN_COMMIT;
+        } else if (dari == Status.PENILAIAN_COMMIT) {
+            l.status = Status.PENILAIAN_REVEAL;
+        } else if (dari == Status.PENILAIAN_REVEAL) {
+            l.status = Status.DIUMUMKAN;
         } else {
-            revert StatusSalah(l.status);
+            revert("tidak ada tahap berikutnya");
         }
+        emit TahapBerubah(idLomba, dari, l.status);
     }
 
-    function _tetapkanHasil(uint256 idLomba) internal {
-        Lomba storage l = daftarLomba[idLomba];
-        address[] storage juri = daftarJuri[idLomba];
-        bool kuorumTerpenuhi = l.jumlahKarya > 0;
-
-        // Loop aman untuk skala demo (mis. 30 karya x 3 juri).
-        for (uint256 k = 1; k <= l.jumlahKarya; k++) {
-            if (daftarKarya[idLomba][k].jumlahReveal < l.kuorum) kuorumTerpenuhi = false;
-            for (uint256 j = 0; j < juri.length; j++) {
-                address a = juri[j];
-                if (komitmen[idLomba][k][a] != bytes32(0) && !sudahReveal[idLomba][k][a]) {
-                    jmlGagalReveal[a] += 1;
-                    emit GagalReveal(idLomba, k, a);
-                }
-            }
-        }
-        _ubahStatus(idLomba, kuorumTerpenuhi ? StatusLomba.DIUMUMKAN : StatusLomba.SENGKETA);
+    function selesaikanSengketa(uint256 idLomba, string calldata catatan)
+        external
+        lombaAda(idLomba)
+        hanyaPenyelenggara(idLomba)
+        padaTahap(idLomba, Status.SENGKETA)
+    {
+        lomba[idLomba].status = Status.DIUMUMKAN;
+        emit SengketaSelesai(idLomba, catatan);
+        emit TahapBerubah(idLomba, Status.SENGKETA, Status.DIUMUMKAN);
     }
 
-    function _totalBobot(uint8[] calldata bobot) internal pure returns (uint256 total) {
-        for (uint256 i = 0; i < bobot.length; i++) {
-            total += bobot[i];
-        }
+    // ------------------------------------------------------------------ peserta
+
+    function kumpulkanKarya(
+        uint256 idLomba,
+        string calldata judul,
+        string calldata deskripsi,
+        string calldata tautan,
+        bytes32 hashBerkas
+    ) external lombaAda(idLomba) padaTahap(idLomba, Status.PENDAFTARAN) returns (uint256 idKarya) {
+        require(!isJuri[idLomba][msg.sender], "juri tidak boleh ikut lomba");
+        require(msg.sender != lomba[idLomba].penyelenggara, "penyelenggara tidak boleh ikut");
+        require(karyaMilik[idLomba][msg.sender] == 0, "sudah mengumpulkan karya");
+        require(bytes(judul).length > 0, "judul kosong");
+        idKarya = ++lomba[idLomba].jumlahKarya;
+        karya[idLomba][idKarya] = Karya(idKarya, msg.sender, judul, deskripsi, tautan, hashBerkas, 0, 0, block.timestamp);
+        karyaMilik[idLomba][msg.sender] = idKarya;
+        emit KaryaDikumpulkan(idLomba, idKarya, msg.sender, hashBerkas);
     }
 
-    function _ubahStatus(uint256 idLomba, StatusLomba s) internal {
-        daftarLomba[idLomba].status = s;
-        emit StatusBerubah(idLomba, s);
+    function ajukanSengketa(uint256 idLomba, string calldata alasan)
+        external
+        lombaAda(idLomba)
+        padaTahap(idLomba, Status.DIUMUMKAN)
+    {
+        uint256 idKarya = karyaMilik[idLomba][msg.sender];
+        require(idKarya != 0, "hanya peserta");
+        require(bytes(alasan).length > 0, "alasan kosong");
+        lomba[idLomba].status = Status.SENGKETA;
+        emit SengketaDiajukan(idLomba, idKarya, msg.sender, alasan);
+        emit TahapBerubah(idLomba, Status.DIUMUMKAN, Status.SENGKETA);
     }
 
-    // ------------------------------------------------------------------
-    // View / helper
-    // ------------------------------------------------------------------
-    /// @notice Rumus hash commit. Frontend wajib memakai encoding yang sama (abi.encode).
-    function hitungHashNilai(uint256 idLomba, uint256 idKarya, uint8[] calldata nilai, bytes32 salt, address juri)
+    // ------------------------------------------------------------------ juri
+
+    /// @notice Tahap 1: kirim hash = keccak256(idLomba, idKarya, nilai, salt, alamatJuri).
+    ///         Boleh diganti selama tahap commit masih berjalan.
+    function kirimCommit(uint256 idLomba, uint256 idKarya, bytes32 hashCommit)
+        external
+        lombaAda(idLomba)
+        hanyaJuri(idLomba)
+        padaTahap(idLomba, Status.PENILAIAN_COMMIT)
+    {
+        if (idKarya == 0 || idKarya > lomba[idLomba].jumlahKarya) revert KaryaTidakAda();
+        require(hashCommit != bytes32(0), "hash kosong");
+        commitNilai[idLomba][idKarya][msg.sender] = hashCommit;
+        emit NilaiDikomit(idLomba, idKarya, msg.sender, hashCommit);
+    }
+
+    /// @notice Tahap 2: buka nilai asli. Kontrak menghitung ulang hash dan mencocokkan.
+    function revealNilai(uint256 idLomba, uint256 idKarya, uint256 nilai, bytes32 salt)
+        external
+        lombaAda(idLomba)
+        hanyaJuri(idLomba)
+        padaTahap(idLomba, Status.PENILAIAN_REVEAL)
+    {
+        if (idKarya == 0 || idKarya > lomba[idLomba].jumlahKarya) revert KaryaTidakAda();
+        require(!sudahReveal[idLomba][idKarya][msg.sender], "sudah reveal");
+        require(nilai <= NILAI_MAKS, "nilai di luar rentang");
+        bytes32 c = commitNilai[idLomba][idKarya][msg.sender];
+        require(c != bytes32(0), "belum commit");
+        require(hitungCommit(idLomba, idKarya, nilai, salt, msg.sender) == c, "hash tidak cocok");
+
+        sudahReveal[idLomba][idKarya][msg.sender] = true;
+        nilaiJuri[idLomba][idKarya][msg.sender] = nilai;
+        Karya storage k = karya[idLomba][idKarya];
+        k.totalNilai += nilai;
+        k.jumlahReveal += 1;
+        emit NilaiDiungkap(idLomba, idKarya, msg.sender, nilai);
+    }
+
+    // ------------------------------------------------------------------ baca data
+
+    function hitungCommit(uint256 idLomba, uint256 idKarya, uint256 nilai, bytes32 salt, address juri)
         public
         pure
         returns (bytes32)
     {
-        return keccak256(abi.encode(idLomba, idKarya, nilai, salt, juri));
+        return keccak256(abi.encodePacked(idLomba, idKarya, nilai, salt, juri));
     }
 
-    /// @return totalTertimbang akumulasi skor semua juri
-    /// @return jumlahReveal jumlah juri yang nilainya terbuka
-    /// @return rataRataX10000 rata-rata skor akhir berskala 10.000 (950300 = 95,03); 0 bila belum ada reveal
-    function lihatSkor(uint256 idLomba, uint256 idKarya)
-        external
-        view
-        returns (uint256 totalTertimbang, uint8 jumlahReveal, uint256 rataRataX10000)
-    {
-        Karya storage k = daftarKarya[idLomba][idKarya];
-        totalTertimbang = k.totalTertimbang;
-        jumlahReveal = k.jumlahReveal;
-        // Dikali 100 dulu, dibagi paling akhir, agar selisih kecil antarkarya tidak hilang karena pembulatan.
-        rataRataX10000 = jumlahReveal == 0 ? 0 : (totalTertimbang * 100) / jumlahReveal;
+    function getLomba(uint256 idLomba) external view lombaAda(idLomba) returns (Lomba memory) {
+        return lomba[idLomba];
     }
 
     function getKriteria(uint256 idLomba) external view returns (string[] memory nama, uint8[] memory bobot) {
@@ -399,5 +307,24 @@ contract JuriChain {
 
     function getJuri(uint256 idLomba) external view returns (address[] memory) {
         return daftarJuri[idLomba];
+    }
+
+    function getKarya(uint256 idLomba, uint256 idKarya) external view returns (Karya memory) {
+        if (idKarya == 0 || idKarya > lomba[idLomba].jumlahKarya) revert KaryaTidakAda();
+        return karya[idLomba][idKarya];
+    }
+
+    /// @return rataRata skor rata-rata (2 desimal), 0 jika belum memenuhi kuorum
+    /// @return jumlahReveal banyak juri yang sudah membuka nilai
+    /// @return sah true jika jumlahReveal >= kuorum
+    function lihatSkor(uint256 idLomba, uint256 idKarya)
+        external
+        view
+        returns (uint256 rataRata, uint8 jumlahReveal, bool sah)
+    {
+        Karya storage k = karya[idLomba][idKarya];
+        jumlahReveal = k.jumlahReveal;
+        sah = jumlahReveal >= lomba[idLomba].kuorum && jumlahReveal > 0;
+        rataRata = sah ? k.totalNilai / jumlahReveal : 0;
     }
 }

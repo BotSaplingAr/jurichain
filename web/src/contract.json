@@ -1,0 +1,1057 @@
+{
+  "address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "chainId": 31337,
+  "deployBlock": 1,
+  "abi": [
+    {
+      "inputs": [],
+      "name": "BukanJuri",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "BukanPenyelenggara",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "KaryaTidakAda",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "LombaTidakAda",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "enum JuriChain.Status",
+          "name": "sekarang",
+          "type": "uint8"
+        },
+        {
+          "internalType": "enum JuriChain.Status",
+          "name": "seharusnya",
+          "type": "uint8"
+        }
+      ],
+      "name": "TahapSalah",
+      "type": "error"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "hashAturan",
+          "type": "bytes32"
+        }
+      ],
+      "name": "AturanDiubah",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "juri",
+          "type": "address"
+        }
+      ],
+      "name": "JuriDitetapkan",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idKarya",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "peserta",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "hashBerkas",
+          "type": "bytes32"
+        }
+      ],
+      "name": "KaryaDikumpulkan",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "penyelenggara",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "nama",
+          "type": "string"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint8",
+          "name": "kuorum",
+          "type": "uint8"
+        }
+      ],
+      "name": "LombaDibuat",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idKarya",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "juri",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bytes32",
+          "name": "hashCommit",
+          "type": "bytes32"
+        }
+      ],
+      "name": "NilaiDikomit",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idKarya",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "juri",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "uint256",
+          "name": "nilai",
+          "type": "uint256"
+        }
+      ],
+      "name": "NilaiDiungkap",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "akun",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "nama",
+          "type": "string"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "institusi",
+          "type": "string"
+        }
+      ],
+      "name": "ProfilDiperbarui",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idKarya",
+          "type": "uint256"
+        },
+        {
+          "indexed": true,
+          "internalType": "address",
+          "name": "peserta",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "alasan",
+          "type": "string"
+        }
+      ],
+      "name": "SengketaDiajukan",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "catatan",
+          "type": "string"
+        }
+      ],
+      "name": "SengketaSelesai",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "enum JuriChain.Status",
+          "name": "dari",
+          "type": "uint8"
+        },
+        {
+          "indexed": false,
+          "internalType": "enum JuriChain.Status",
+          "name": "ke",
+          "type": "uint8"
+        }
+      ],
+      "name": "TahapBerubah",
+      "type": "event"
+    },
+    {
+      "inputs": [],
+      "name": "MAKS_KRITERIA",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "NILAI_MAKS",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "internalType": "string",
+          "name": "alasan",
+          "type": "string"
+        }
+      ],
+      "name": "ajukanSengketa",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "nama",
+          "type": "string"
+        },
+        {
+          "internalType": "string",
+          "name": "institusi",
+          "type": "string"
+        }
+      ],
+      "name": "aturProfil",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "internalType": "string",
+              "name": "nama",
+              "type": "string"
+            },
+            {
+              "internalType": "string",
+              "name": "kategori",
+              "type": "string"
+            },
+            {
+              "internalType": "string",
+              "name": "ringkasan",
+              "type": "string"
+            },
+            {
+              "internalType": "string",
+              "name": "aturan",
+              "type": "string"
+            },
+            {
+              "internalType": "string",
+              "name": "hadiah",
+              "type": "string"
+            },
+            {
+              "internalType": "uint8",
+              "name": "kuorum",
+              "type": "uint8"
+            },
+            {
+              "internalType": "uint64",
+              "name": "batasPendaftaran",
+              "type": "uint64"
+            },
+            {
+              "internalType": "uint64",
+              "name": "tanggalPengumuman",
+              "type": "uint64"
+            },
+            {
+              "internalType": "string[]",
+              "name": "kriteria",
+              "type": "string[]"
+            },
+            {
+              "internalType": "uint8[]",
+              "name": "bobot",
+              "type": "uint8[]"
+            }
+          ],
+          "internalType": "struct JuriChain.LombaInput",
+          "name": "d",
+          "type": "tuple"
+        }
+      ],
+      "name": "buatLomba",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "id",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "commitNilai",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        }
+      ],
+      "name": "getJuri",
+      "outputs": [
+        {
+          "internalType": "address[]",
+          "name": "",
+          "type": "address[]"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "idKarya",
+          "type": "uint256"
+        }
+      ],
+      "name": "getKarya",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "id",
+              "type": "uint256"
+            },
+            {
+              "internalType": "address",
+              "name": "peserta",
+              "type": "address"
+            },
+            {
+              "internalType": "string",
+              "name": "judul",
+              "type": "string"
+            },
+            {
+              "internalType": "string",
+              "name": "deskripsi",
+              "type": "string"
+            },
+            {
+              "internalType": "string",
+              "name": "tautan",
+              "type": "string"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "hashBerkas",
+              "type": "bytes32"
+            },
+            {
+              "internalType": "uint256",
+              "name": "totalNilai",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint8",
+              "name": "jumlahReveal",
+              "type": "uint8"
+            },
+            {
+              "internalType": "uint256",
+              "name": "dikumpulkanPada",
+              "type": "uint256"
+            }
+          ],
+          "internalType": "struct JuriChain.Karya",
+          "name": "",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        }
+      ],
+      "name": "getKriteria",
+      "outputs": [
+        {
+          "internalType": "string[]",
+          "name": "nama",
+          "type": "string[]"
+        },
+        {
+          "internalType": "uint8[]",
+          "name": "bobot",
+          "type": "uint8[]"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        }
+      ],
+      "name": "getLomba",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "uint256",
+              "name": "id",
+              "type": "uint256"
+            },
+            {
+              "internalType": "string",
+              "name": "nama",
+              "type": "string"
+            },
+            {
+              "internalType": "string",
+              "name": "kategori",
+              "type": "string"
+            },
+            {
+              "internalType": "string",
+              "name": "ringkasan",
+              "type": "string"
+            },
+            {
+              "internalType": "string",
+              "name": "aturan",
+              "type": "string"
+            },
+            {
+              "internalType": "string",
+              "name": "hadiah",
+              "type": "string"
+            },
+            {
+              "internalType": "address",
+              "name": "penyelenggara",
+              "type": "address"
+            },
+            {
+              "internalType": "enum JuriChain.Status",
+              "name": "status",
+              "type": "uint8"
+            },
+            {
+              "internalType": "uint8",
+              "name": "kuorum",
+              "type": "uint8"
+            },
+            {
+              "internalType": "uint256",
+              "name": "jumlahKarya",
+              "type": "uint256"
+            },
+            {
+              "internalType": "uint64",
+              "name": "batasPendaftaran",
+              "type": "uint64"
+            },
+            {
+              "internalType": "uint64",
+              "name": "tanggalPengumuman",
+              "type": "uint64"
+            },
+            {
+              "internalType": "uint256",
+              "name": "dibuatPada",
+              "type": "uint256"
+            },
+            {
+              "internalType": "bytes32",
+              "name": "hashAturan",
+              "type": "bytes32"
+            }
+          ],
+          "internalType": "struct JuriChain.Lomba",
+          "name": "",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "akun",
+          "type": "address"
+        }
+      ],
+      "name": "getProfil",
+      "outputs": [
+        {
+          "components": [
+            {
+              "internalType": "string",
+              "name": "nama",
+              "type": "string"
+            },
+            {
+              "internalType": "string",
+              "name": "institusi",
+              "type": "string"
+            },
+            {
+              "internalType": "bool",
+              "name": "ada",
+              "type": "bool"
+            }
+          ],
+          "internalType": "struct JuriChain.Profil",
+          "name": "",
+          "type": "tuple"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "idKarya",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "nilai",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "salt",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "address",
+          "name": "juri",
+          "type": "address"
+        }
+      ],
+      "name": "hitungCommit",
+      "outputs": [
+        {
+          "internalType": "bytes32",
+          "name": "",
+          "type": "bytes32"
+        }
+      ],
+      "stateMutability": "pure",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "isJuri",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "jumlahLomba",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "karyaMilik",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "idKarya",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "hashCommit",
+          "type": "bytes32"
+        }
+      ],
+      "name": "kirimCommit",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "internalType": "string",
+          "name": "judul",
+          "type": "string"
+        },
+        {
+          "internalType": "string",
+          "name": "deskripsi",
+          "type": "string"
+        },
+        {
+          "internalType": "string",
+          "name": "tautan",
+          "type": "string"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "hashBerkas",
+          "type": "bytes32"
+        }
+      ],
+      "name": "kumpulkanKarya",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "idKarya",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "idKarya",
+          "type": "uint256"
+        }
+      ],
+      "name": "lihatSkor",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "rataRata",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint8",
+          "name": "jumlahReveal",
+          "type": "uint8"
+        },
+        {
+          "internalType": "bool",
+          "name": "sah",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        }
+      ],
+      "name": "majukanTahap",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "nilaiJuri",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "idKarya",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "nilai",
+          "type": "uint256"
+        },
+        {
+          "internalType": "bytes32",
+          "name": "salt",
+          "type": "bytes32"
+        }
+      ],
+      "name": "revealNilai",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "internalType": "string",
+          "name": "catatan",
+          "type": "string"
+        }
+      ],
+      "name": "selesaikanSengketa",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "sudahReveal",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "internalType": "address",
+          "name": "juri",
+          "type": "address"
+        }
+      ],
+      "name": "tetapkanJuri",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "uint256",
+          "name": "idLomba",
+          "type": "uint256"
+        },
+        {
+          "internalType": "string",
+          "name": "aturan",
+          "type": "string"
+        }
+      ],
+      "name": "ubahAturan",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    }
+  ]
+}
